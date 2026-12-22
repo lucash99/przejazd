@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 372 176">
+ <title>Przebieg ulicy Półłanki na podstawie danych © OpenStreetMap</title>
+ <defs>
+  <path id="road" d="M56 202L100 119Q111 89 149 101Q179 114 201 98Q244 71 265 46L304 3Q320 -12 343 -20"/>
+  <path id="rails" d="M-10 91L375 188M-10 53L386 137M105 -6L388 101"/>
+  <path id="minor" d="M-10 40L15 41L105 19L193 40L230 54L270 59M31 -10L142 6L224 37L393 100M173 -4L199 13L278 43L380 81M-5 100L374 195M-6 87L374 183M328 100L395 117"/>
+ </defs>
+ <rect width="372" height="176" fill="#eeeee5"/>
+ <g fill="#d5e6d2">
+  <path d="M0 0H82L78 15L13 34H0M0 118L76 136L57 176H0M96 143L188 165L185 176H78"/>
+  <path d="M252 0L276 18L265 32L204 7L197 0M299 29L322 4L372 12V74L322 54Z"/>
+  <path d="M0 43L46 36L64 58L0 48M235 95L279 57L372 111V126L238 99M123 111L177 116L195 112L340 143L372 145V176L310 171L117 125Z"/>
+ </g>
+ <g fill="#e1e2d9" stroke="#d7d9d1">
+  <path d="M34 77l24 5-3 10-24-5ZM108 24l42 6-1 10-42-5ZM154 28l30 8-2 8-31-8ZM162 60l13 3-2 9-13-3ZM80 42l13 2-1 9-13-2ZM332 17l11 1-1 11-11-2ZM346 20l22 4-2 14-21-5Z"/>
+ </g>
+ <g fill="none">
+  <path stroke="white" stroke-width="4" d="M336 -5L317 24L291 52L275 55M-5 48L85 33L121 60L228 87M-8 128L72 152L82 155M106 115L215 126L327 152L390 161"/>
+  <use xlink:href="#minor" stroke="#bdc4bb" stroke-width="1.3"/>
+  <use xlink:href="#road" stroke="#fff" stroke-width="14"/>
+  <use xlink:href="#road" stroke="#7abbaa" stroke-width="9"/>
+  <use xlink:href="#road" stroke="#27927d" stroke-width="4.5"/>
+  <use xlink:href="#rails" stroke="#808b89" stroke-width="4.2"/>
+  <use xlink:href="#rails" stroke="#faf9ef" stroke-width="2.3" stroke-dasharray="6 4"/>
+ </g>
+ <g fill="#596b62" font-family="Helvetica, sans-serif" font-weight="600" font-size="12" stroke="#f8faf2" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
+  <text transform="translate(113 67) rotate(12)">Półłanki</text>
+  <text x="12" y="163" font-size="11">Bieżanów</text><text x="317" y="22" font-size="11">Rybitwy</text>
+ </g>
+</svg>
