@@ -101,16 +101,18 @@ header {min-height:94px;gap:22px}
 .switch button {padding:6px 11px;font-size:13px;border-radius:8px;font-weight:650;color:var(--muted)}
 .switch [aria-pressed=true] {background:white;box-shadow:0 1px 5px #16362d1a;color:var(--green)}
 #timeline {margin:20px 0 22px;display:flex;flex-direction:column}
-.meter {margin:30px 0 10px;position:relative;height:32px}
+.chart-times {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#113f36;font-variant-numeric:tabular-nums}
+.chart-start {background:#113f36;color:white;line-height:24px;padding:0 9px;border-radius:7px}
+.chart-arrival {display:flex;align-items:center;gap:7px}
+.chart-arrival::before {content:"";height:14px;width:3px;background:currentColor;border-radius:2px}
+.meter {margin:12px 0 10px;position:relative;height:32px}
 .bands,.ticks {position:absolute;inset:0;display:flex;overflow:hidden;border-radius:8px}
 .bands span {background:var(--calm)}
 .bands .risk {background:repeating-linear-gradient(120deg,#ffffff23 0px 2px,transparent 2px 6px),var(--busy)}
 .ticks {justify-content:space-evenly;pointer-events:none}
 .ticks i {background:#fff8;width:1px}
-.pointer {position:absolute;top:-27px;height:64px;width:0;display:flex;justify-content:center;pointer-events:none}
-.pointer::before {content:"";position:absolute;top:21px;bottom:0;width:3px;border-radius:2px;background:#113f36;box-shadow:0 0 0 1.5px #fff}
-.pointer::after {content:"";position:absolute;top:16px;width:8px;height:8px;background:#113f36;transform:rotate(45deg)}
-.pointer b {position:absolute;font-size:12px;font-weight:700;line-height:21px;color:#fff;background:#113f36;padding:0 8px;border-radius:6px}
+.pointer {position:absolute;top:-3px;bottom:-4px;transform:translateX(-50%);width:3px;border-radius:2px;background:#113f36;box-shadow:0 0 0 1.5px #fff;pointer-events:none}
+.pointer::after {content:"";position:absolute;top:-4px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top:7px solid #113f36}
 .axis {display:flex;justify-content:space-between;line-height:18px;color:var(--muted);font-size:13px;font-weight:580;font-variant-numeric:tabular-nums}
 .axis span {width:0;display:flex;justify-content:center}
 .axis span:first-child {justify-content:start}
@@ -119,7 +121,6 @@ header {min-height:94px;gap:22px}
 .legend span {gap:7px}
 .legend span::before {content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--calm)}
 .legend span:nth-child(2)::before {background:var(--busy)}
-.legend span:nth-child(3)::before {background:#113f36;width:3px;height:13px;border-radius:2px}
 details {border-top:1px solid var(--line);margin:18px 0 -7px}
 summary {list-style:none;padding:14px 0 3px;color:var(--green);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
 summary::-webkit-details-marker {display:none}
@@ -246,7 +247,7 @@ input {display:block;min-width:0;width:100%;margin:5px 0 0;padding:10px;border:1
   .source .control-copy {flex-direction:row;align-items:center;gap:7px;flex-wrap:wrap;row-gap:0}
   .source .control-copy strong {font-size:13px}
   .source .control-copy span {font-size:12px}
-  #refresh {min-height:36px;min-width:36px;border:0}
+  #refresh {min-height:44px;min-width:44px;border:0}
   .columns {grid-template-areas:"chart" "trains" "map";grid-template-columns:1fr}
   .map-card .title-row {min-height:32px}
   .subtitle {font-size:13px}
@@ -256,7 +257,7 @@ input {display:block;min-width:0;width:100%;margin:5px 0 0;padding:10px;border:1
   .meter {height:29px}
   #timeline {margin:15px 0 16px}
   .axis {font-size:12px}
-  .legend {justify-content:space-between;gap:6px}
+  .legend {gap:20px}
   .legend span {gap:6px}
   .legend span::before {width:9px;height:9px}
   .departures {padding-bottom:7px}

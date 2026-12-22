@@ -41,6 +41,7 @@
   const key = "pollanki.travel.v1";
   let travel = 5, selected = null, hours = 1, live = null, fetching = false;
   let lastAttempt = 0, lastMinute = 0, lastFresh = false;
+  let feedback = "", feedbackTimer;
   let predictions = [];
   let predictedFrom, predictedMinute;
   try {
@@ -48,18 +49,20 @@
     if (stored != null && Number.isInteger(+stored) && +stored >= 0 && +stored <= 180) travel = +stored;
   } catch { /* The planner also works without storage. */ }
 
-  function showSource(time, start) {
+  function showSource(time) {
+    const earliest = selected ?? minute(time);
+    const start = earliest + travel*60;
     const connected = fresh(live?.stamp, time);
-    const anyMatch = connected && predictions.some(t => t.matched && t.end > start && t.start < start + hours*3600);
+    const anyMatch = connected && predictions.some(t => t.matched && t.end > earliest && t.start < start + hours*3600);
     const source = $("source");
     source.classList.toggle("live", Boolean(anyMatch));
     source.classList.toggle("busy", fetching);
     $("refresh").disabled = fetching;
     $("status").textContent = anyMatch ? "Z opóźnieniami" : "Tylko rozkład";
-    $("stamp").textContent = fetching ? "Sprawdzam dane…" :
-      anyMatch ? "Aktualizacja " + hm(live.stamp) :
-      start > time + 3*3600 ? "Planowany wyjazd" :
+    $("stamp").textContent = fetching ? "Sprawdzam dane…" : feedback ? feedback :
       !navigator.onLine ? "Tryb offline" :
+      anyMatch ? "Dane z " + hm(live.stamp) :
+      start > time + 3*3600 ? "Planowany wyjazd" :
       connected ? "Bez korekt w tym okresie" : "Brak świeżych danych";
     $("validity").textContent = "Rozkład od " + dayLabel(data.fromTime, true) + " do " +
       dayLabel(data.until-1, true) + ". Utworzony " + printedDate(data.version) +
@@ -110,7 +113,10 @@
       wrap.append(node("p","empty","Brak prognozy dla wybranego czasu."));
       return;
     }
-    const { start, arrival, end, gaps } = result;
+    const { arrival, gaps } = result;
+    // The chart starts at departure time. The planner searches from the first possible arrival.
+    const start = result.start - travel*60;
+    const end = Math.min(start + hours*3600, result.end);
     const options = $("options");
     options.replaceChildren();
     const addRow = items => {
@@ -142,18 +148,20 @@
       if (n>0 && n<4) ticks.append(node("i",""));
       axis.append(node("span","",hm(start+Math.round((end-start)/240*n)*60)));
     }
+    const labels = node("div","chart-times");
+    labels.append(node("b","chart-start",(selected == null ? "Teraz " : "Od ") + hm(start)));
     if (arrival != null) {
-      const pointer = node("span","pointer");
-      pointer.style.left = pct(arrival)+"%";
-      const tip = node("b","",hm(arrival));
-      pointer.append(tip);
-      meter.append(pointer);
-      wrap.append(meter,axis);
-      const x = wrap.clientWidth*pct(arrival)/100;
-      tip.style.left = Math.max(-x,Math.min(-tip.offsetWidth/2,wrap.clientWidth-x-tip.offsetWidth))+"px";
-    } else {
-      wrap.append(meter,axis);
+      const label = "Przy torach " + hm(arrival);
+      if (arrival <= end) {
+        const pointer = node("span","pointer");
+        pointer.style.left = pct(arrival)+"%";
+        meter.append(pointer);
+        labels.append(node("span","chart-arrival",label));
+      } else {
+        labels.append(node("span","",label+" (poza osią)"));
+      }
     }
+    wrap.append(labels,meter,axis);
   }
 
   function render() {
@@ -203,10 +211,10 @@
     } else $("warning").hidden = true;
     const lines = new Set(["91"]);
     for (const t of predictions) {
-      if (result && t.end > start && t.start < result.end) lines.add(t.line);
+      if (result && t.end > earliest && t.start < result.end) lines.add(t.line);
     }
     $("range").textContent = [...lines].map(k => lineLabels[k]).join(", ") + " · Tylko pociągi pasażerskie" +
-      (date(start) !== date(earliest) ? " · " + dayLabel(start) : "");
+      (date(earliest) !== date(time) ? " · " + dayLabel(earliest) : "");
     document.querySelectorAll(".crossings .tag").forEach((tag,index) => {
       const active = Boolean(result) && lines.has(["91","100","bocznica"][index]);
       tag.classList.toggle("active",active);
@@ -217,7 +225,7 @@
     $("trains").replaceChildren(...rows.map(t => trainRow(t, date(time))));
     if (!rows.length) $("trains").append(node("p","empty","Brak kolejnych kursów w dostępnym rozkładzie."));
     if ($("trains-dialog").open) showAll();
-    showSource(time,start);
+    showSource(time);
   }
 
   // An installed web app can be suspended for days without a page reload.
@@ -241,23 +249,37 @@
     } catch { /* Continue using the last complete schedule. */ }
   }
 
-  async function refresh() {
+  function showFeedback(message) {
+    clearTimeout(feedbackTimer);
+    feedback = message;
+    if (message) feedbackTimer = setTimeout(() => {
+      feedback = "";
+      showSource(now());
+    }, 6000);
+  }
+
+  async function refresh(manual = false) {
     if (fetching) return;
     const time = now();
     lastAttempt = time;
+    showFeedback("");
     updateTimetable();
     if (!navigator.onLine || time >= data.until) {
+      if (manual) showFeedback("Brak połączenia");
       render();
       return;
     }
     fetching = true;
-    showSource(time,(selected ?? time)+travel*60);
+    showSource(time);
     try {
       const feed = await Realtime.load(ids);
       if (fresh(feed.stamp, now()) && (!live || feed.stamp >= live.stamp)) {
         live = {...feed, obtained: now()};
-      }
-    } catch { /* Expire the last successful observation after five minutes. */ }
+        if (manual) showFeedback("Sprawdzono o " + clock(live.obtained));
+      } else if (manual) showFeedback("Brak nowych danych");
+    } catch {
+      if (manual) showFeedback("Błąd pobierania");
+    }
     finally {
       fetching = false;
       render();
@@ -315,7 +337,7 @@
   };
   $("now").onclick = () => { selected=null; $("plan-dialog").close(); render(); };
   $("day").onchange = () => { showAll(); $("all-trains").scrollTop=0; };
-  $("refresh").onclick = () => now()>=data.until ? location.reload() : refresh();
+  $("refresh").onclick = () => now()>=data.until ? location.reload() : refresh(true);
   $("less").onclick = () => changeTravel(travel-1);
   $("more").onclick = () => changeTravel(travel+1);
   $("hour").onclick = () => { hours=1; render(); };
@@ -327,12 +349,8 @@
     if (minute(time)!==lastMinute || fresh(live?.stamp,time)!==lastFresh) render();
     if (time-lastAttempt >= 90 || time<lastAttempt) refresh();
   }
-  window.addEventListener("online",refresh);
-  window.addEventListener("offline",render);
-  window.addEventListener("resize",() => {
-    if (!$("timeline").querySelector(".pointer")) return;
-    chart(plan(predictions,data,selected ?? now(),travel,hours));
-  });
+  window.addEventListener("online",() => refresh());
+  window.addEventListener("offline",() => { showFeedback(""); render(); });
   document.addEventListener("visibilitychange",tick);
   tick();
   setInterval(tick,1000);
