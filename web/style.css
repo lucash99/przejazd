@@ -151,15 +151,50 @@ details[open] summary svg {transform:rotate(180deg)}
 #observations h3 {margin:0;letter-spacing:-.45px}
 #observations .title-row {min-height:25px}
 #observations .title-row svg {color:var(--green)}
-.observation {display:flex;align-items:center;gap:12px;padding:14px 0;color:inherit;text-decoration:none}
-.observation:last-child {padding-bottom:0}
+.observation {display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:14px 0;color:inherit;text-decoration:none}
+.observation[aria-pressed=true] {color:#185883;background:#eef7ff;border-radius:10px}
+.observation[aria-pressed=true] .position-icon {background:#205b8d;color:white}
 .observation+.observation {border-top:1px solid var(--line)}
 .observation .destination {min-width:0}
 .observation strong {font-size:15px}
 .position-icon {color:var(--green);display:grid;place-items:center;background:#e8f4ee;border-radius:50%;width:32px;height:32px}
 .position-icon svg {width:17px;height:17px}
-.measured {text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.measured {text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
 .measured small {display:block;font-size:12px;font-weight:500;color:var(--muted)}
+#rail-panel {margin-bottom:16px}
+#rail-panel h3 {margin:0;font-size:17px}
+#rail-dialog {width:min(960px,98vw);max-width:98vw;height:94vh;height:94dvh;max-height:96dvh;padding:14px 16px}
+#rail-dialog #rail-panel {display:flex;flex-direction:column;height:100%;margin:0}
+#rail-dialog .title-row {margin-bottom:0}
+#rail-dialog #rail-map {flex:1;min-height:145px}
+#rail-dialog .action {min-height:42px}
+#rail-map {height:clamp(275px,37vh,345px);isolation:isolate;border-radius:14px;overflow:hidden;margin:10px 0;background-color:#edf2ed;font-family:inherit}
+#rail-map .leaflet-tile-pane {filter:saturate(.6);opacity:.86}
+#rail-map.no-tiles::after {content:"Podkład mapy niedostępny";position:absolute;bottom:20px;left:8px;color:#425b54;background:#fffffff0;padding:2px 6px;border-radius:5px;font-size:11px;z-index:500;pointer-events:none}
+#rail-map .leaflet-bar {border:none;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #25433730}
+#rail-map .leaflet-bar a {width:36px;height:36px;line-height:36px;color:#224e47}
+#rail-map .leaflet-control-attribution {background:#fffD;border-top-left-radius:5px;font-size:11px}
+#rail-map .leaflet-control-attribution a {color:#155a53}
+#rail-map .rail-icon {display:grid;place-items:center;--rail-color:#185a99}
+#rail-map .rail-icon.barrier {--rail-color:#00654e}
+.rail-symbol {display:grid;place-items:center;position:absolute;inset:4px;background:var(--rail-color);color:white;border:2px solid white;box-shadow:0 2px 6px #143c5473;border-radius:50%}
+.rail-symbol svg {width:18px;height:18px;stroke-width:2}
+.barrier .rail-symbol {border-radius:10px}
+.train .rail-symbol::before {content:"";position:absolute;width:14px;height:8px;top:-9px;left:8px;clip-path:polygon(0 100%,50% 0,100% 100%);background:var(--rail-color);transform:rotate(var(--bearing));transform-origin:7px 24px}
+.barrier .rail-lead {display:none}
+.rail-icon[aria-pressed=true] .rail-symbol,.rail-icon:focus-visible .rail-symbol {box-shadow:0 0 0 4px #f8b140,0 1px 6px #18372e8c}
+.rail-lead {position:absolute;top:20px;left:21px;height:2px;box-shadow:0 0 0 1px white;background:var(--rail-color);transform-origin:left center;pointer-events:none}
+.rail-lead::after {content:"";position:absolute;top:-3px;right:-4px;width:8px;height:8px;border-radius:50%;background:var(--rail-color);box-shadow:0 0 0 1.5px white}
+.map-views {display:flex;gap:8px}
+.map-views button {flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:11px;font-size:14px;font-weight:690;border:1px solid var(--line)}
+.map-views svg {width:17px;height:17px}
+#all-points svg {color:#185a99}
+#at-crossing svg {color:#00654e}
+#all-points[aria-pressed=true] {background:#e8f3fc;color:#185a99;border-color:#c4dced}
+#at-crossing[aria-pressed=true] {background:#e3f5ec;color:#00654e;border-color:#b8e3cf}
+#map-detail {font-size:13px;line-height:1.55;color:#455953;margin-top:10px}
+#map-detail strong {display:block;color:var(--ink);font-size:14px}
+#map-detail a {display:inline-block;font-weight:680;white-space:nowrap}
 .crossings {padding:0}
 .crossings li {list-style:none;padding:14px 0;gap:13px}
 .crossings li+li,.train-row+.train-row {border-top:1px solid var(--line)}
@@ -274,6 +309,7 @@ input {display:block;min-width:0;width:100%;margin:5px 0 0;padding:10px;border:1
   .source .control-copy span {font-size:12px}
   #refresh {min-height:44px;min-width:44px;border:0}
   .columns {grid-template-areas:"chart" "trains" "map";grid-template-columns:1fr}
+  .columns:has(#drozdzownia-card:not([hidden])) {grid-template-areas:"chart" "map" "trains";grid-template-rows:auto auto auto}
   .map-card .title-row {min-height:32px}
   .subtitle {font-size:13px}
   .switch button {font-size:12px;padding:6px 9px}

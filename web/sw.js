@@ -1,10 +1,11 @@
 // Isolate the cache from other Pages projects on the same origin.
 const prefix = "pollanki:" + self.registration.scope + ":";
-const current = prefix + "v2";
+const current = prefix + "v3";
 const assets = [
   "./", "index.html", "style.css", "icon.svg", "icon-180.png", "icon-192.png",
   "icon-512.png", "manifest.webmanifest", "krakow.webp", "map.svg", "lipowskiego.svg",
-  "dm-sans.woff2", "dm-sans-ext.woff2", "timetable.js", "planner.js", "realtime.js", "app.js"
+  "dm-sans.woff2", "dm-sans-ext.woff2", "timetable.js", "planner.js", "realtime.js", "app.js",
+  "leaflet/leaflet.css", "leaflet/leaflet.js", "train-map.js"
 ];
 const paths = new Set(assets.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener("install", event => {

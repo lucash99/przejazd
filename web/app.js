@@ -16,6 +16,7 @@
     if (value != null) el.textContent = value;
     return el;
   };
+  const railMap = window.TrainMap?.create();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -44,7 +45,7 @@
   const siteKey = "przejazdy.site.v1";
   const travelKey = () => site + ".travel.v1";
   const fromHash = () => ["drozdzownia","pollanki"].find(s => location.hash === "#"+s);
-  let site, trips, ids, positionIds;
+  let site, trips, ids, positionIds, overview;
   const isDrozdzownia = () => site === "drozdzownia";
   let timetableCheck = now();
   let travel = 5, selected = null, hours = 1, live = null, fetching = false;
@@ -59,6 +60,8 @@
     positionIds = new Set((data.drozdzownia || []).map(t => t[0]));
     ids = new Set([...data.trips.map(t => t[0]), ...positionIds]);
     trips = unpack(data,site);
+    overview = isDrozdzownia() ? Object.values(data.tracks || {}).reduce((longest,track) =>
+      track.length > longest.length ? track : longest, []) : [];
     predictedMinute = undefined;
   }
 
@@ -139,31 +142,45 @@
     positionsUntil = Infinity;
     $("observations").hidden = !isDrozdzownia() || selected != null;
     const list = $("locations-list");
+    const activeRow = document.activeElement?.closest(".observation")?.dataset.trip;
     list.replaceChildren();
-    if (!isDrozdzownia()) return;
+    const showMap = !$("observations").hidden && overview.length && navigator.onLine && railMap;
+    const markers = [];
     for (const p of points) {
       const age = time-p.stamp;
       for (const limit of [60,120,180,240,300,301]) {
         if (age < limit) positionsUntil = Math.min(positionsUntil, p.stamp + limit);
       }
       if ($("observations").hidden) continue;
-      const row = node("a","observation");
-      row.href = "https://www.google.com/maps/search/?api=1&query=" + p.lat.toFixed(6) + "%2C" + p.lon.toFixed(6);
-      row.target = "_blank";
-      row.rel = "noopener noreferrer";
+      const row = node(showMap ? "button" : "a","observation");
+      row.dataset.trip = p.train.key;
+      const href = "https://www.google.com/maps/search/?api=1&query=" + p.lat.toFixed(6) + "%2C" + p.lon.toFixed(6);
+      if (showMap) {
+        row.onclick = () => railMap.select(p.train.key);
+      } else {
+        row.href = href;
+        row.target = "_blank";
+        row.rel = "noopener noreferrer";
+      }
       const metres = Math.abs(p.metres);
       const distance = metres < 1000 ? Math.round(metres/50)*50 + " m" :
         (metres/1000).toFixed(1).replace(".",",") + " km";
       const where = metres <= 100 ? "Przy przejeździe" : distance + (p.metres < 0 ? " przed" : " za") + " przejazdem";
-      const info = node("div","destination");
+      const info = node("span","destination");
       info.append(node("strong","",where),node("small","",p.train.number+" → "+p.train.to));
-      const measured = node("div","measured",clock(p.stamp));
+      const measured = node("span","measured",clock(p.stamp));
       measured.append(node("small","",age < 60 ? "przed chwilą" : Math.floor(age/60)+" min temu"));
       const pin = node("span","position-icon");
       pin.innerHTML = '<svg aria-hidden="true"><use href="#pin"/></svg>';
       row.append(pin,info,measured);
       list.append(row);
+      if (activeRow === p.train.key) row.focus({preventScroll:true});
+      markers.push({...p,where,href,row});
     }
+    $("crossing-diagram").hidden = Boolean(showMap);
+    $("positions-table").hidden = Boolean(showMap && !points.length);
+    railMap?.update(markers,showMap ? overview : null,readingPositions);
+    if ($("observations").hidden) return;
     if (!points.length) list.append(node("p","empty",readingPositions ? "Sprawdzam pozycje…" :
       "Brak pozycji SKA1 z ostatnich 5 minut. Prognoza nadal korzysta z dostępnych godzin kursów."));
   }
@@ -245,7 +262,7 @@
     }
     if (start+3600>=data.until-300) hours=1;
     const points = isDrozdzownia() ? Planner.locate(predictions,vehicles,time) : [];
-    showPositions(points,time);
+    showPositions(points.filter(p => p.train.route === "SKA1"),time);
     const traffic = Planner.withApproaches(predictions,points,time);
     const result = trips.length ? plan(traffic, data, earliest, travel, hours) : null;
     proximity = Boolean(result) && traffic.slice(predictions.length).some(t => t.end > earliest);

@@ -12,10 +12,13 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="timetable.js"></script>
   <script defer src="planner.js"></script>
   <script defer src="realtime.js"></script>
+  <script defer src="leaflet/leaflet.js"></script>
+  <script defer src="train-map.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -23,6 +26,8 @@
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.6 2.2"/></symbol>
     <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="barrier" viewBox="0 0 24 24"><path d="M2 7h20v6H2zM5 13v6m14-6v6M4 13l4-6m2 6 4-6m2 6 4-6"/></symbol>
     <symbol id="train" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="15.5" rx="4"/><path d="m6 22 3.5-4m8.5 4-3.5-4M7.5 20.5h9M5 11h14m-7 0V3m-3 11.6h.1m5.9 0h.1"/></symbol>
     <symbol id="car" viewBox="0 0 24 24"><path d="m5 10 2-5h10l2 5m-14 0h14q2 0 2 2v5H3v-5q0-2 2-2Zm0 7v2.5m14-2.5v2.5M6.5 13.6h1.7m7.6 0h1.7M3.5 9H2m20 0h-1.5"/></symbol>
     <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-14 4h.3m4.5 0h.3m4.5 0h.3m-10 3.5h.3m4.5 0h.3"/></symbol>
@@ -100,14 +105,6 @@
           <summary>Godziny wyjazdu<svg><use href="#down"/></svg></summary>
           <div id="options"></div>
         </details>
-        <div id="observations" hidden>
-          <div class="title-row">
-            <h3>Ostatnie pozycje SKA1</h3>
-            <svg aria-hidden="true"><use href="#signal"/></svg>
-          </div>
-          <p class="subtitle">Odległość od przejazdu w chwili pomiaru</p>
-          <div id="locations-list"></div>
-        </div>
       </section>
 
       <section id="pollanki-card" class="card map-card" aria-labelledby="map-title">
@@ -128,11 +125,33 @@
       <section id="drozdzownia-card" class="card map-card" aria-labelledby="second-title" hidden>
         <div class="title-row">
           <h2 id="second-title">Drożdżownia</h2>
-          <a class="action" href="https://www.google.com/maps/search/?api=1&amp;query=50.0110811%2C20.0352466" target="_blank" rel="noopener">Otwórz mapę<svg><use href="#ext"/></svg></a>
+          <a class="action" href="https://www.google.com/maps/search/?api=1&amp;query=50.0110811%2C20.0352466" target="_blank" rel="noopener">Google Maps<svg><use href="#ext"/></svg></a>
         </div>
         <p class="subtitle">Kraków Bieżanów Drożdżownia</p>
-        <div class="map lipowskiego" role="img" aria-label="Przejazd na ul. Wojciecha Lipowskiego przy północnym końcu peronu, w stronę Krakowa Bieżanowa">
+        <div id="crossing-diagram" class="map lipowskiego" role="img" aria-label="Przejazd na ul. Wojciecha Lipowskiego przy północnym końcu peronu, w stronę Krakowa Bieżanowa">
           <span class="marker a">1</span>
+        </div>
+        <div id="observations" hidden>
+          <div id="rail-slot">
+            <div id="rail-panel" hidden>
+              <div class="title-row">
+                <h3>Mapa SKA1</h3>
+                <button type="button" class="action" id="expand-map"><svg aria-hidden="true"><use href="#expand"/></svg>Powiększ</button>
+                <button type="button" class="action" id="close-map" hidden><svg aria-hidden="true"><use href="#close"/></svg>Zamknij</button>
+              </div>
+              <div id="rail-map" role="region" aria-label="Ostatnie pozycje pociągów SKA1 i przejazd na Lipowskiego"></div>
+              <div class="map-views" role="group" aria-label="Widok mapy">
+                <button id="all-points" aria-pressed="true"><svg aria-hidden="true"><use href="#train"/></svg><span>Wszystkie</span></button>
+                <button id="at-crossing" aria-pressed="false"><svg aria-hidden="true"><use href="#barrier"/></svg>Przejazd</button>
+              </div>
+              <div id="map-detail" aria-live="polite"></div>
+            </div>
+          </div>
+          <div id="positions-table">
+            <h3>Ostatnie pozycje SKA1</h3>
+            <p class="subtitle">Odległość od przejazdu w chwili pomiaru</p>
+            <div id="locations-list"></div>
+          </div>
         </div>
         <ul class="crossings">
           <li><span class="marker">1</span><div><strong>ul. Lipowskiego</strong><small>Linia 109 · Ze szlabanami</small></div><span class="tag active">Prognoza</span></li>
@@ -155,6 +174,7 @@
     <button data-open="about">O prognozie i źródłach</button>
   </footer>
 
+  <dialog id="rail-dialog" aria-label="Powiększona mapa SKA1"></dialog>
   <dialog id="plan-dialog" aria-labelledby="plan-title">
     <form id="plan-form">
       <div class="title-row"><h2 id="plan-title">Kiedy chcesz wyjechać?</h2><button class="round" type="button" data-close aria-label="Zamknij"><svg><use href="#close"/></svg></button></div>
@@ -188,7 +208,8 @@
     <p>W wybranym okresie szukamy pierwszej przerwy trwającej co najmniej 3 minuty. W miarę możliwości zostawiamy dodatkowe 2 minuty na rozładowanie kolejki i co najmniej 3 minuty do końca przerwy. Odejmujemy czas dojazdu, żeby podać godzinę wyjazdu.</p>
     <h3>Drożdżownia i pozycje SKA1</h3>
     <p>Prognoza dotyczy ul. Wojciecha Lipowskiego obok przystanku Kraków Bieżanów Drożdżownia. Dla każdego pociągu uwzględniamy kierunek jazdy oraz czas przyjazdu lub odjazdu z przystanku.</p>
-    <p>Co 30 sekund sprawdzamy ostatnie pozycje SKA1 w ODT. Pokazujemy pomiary z ostatnich 5 minut i przybliżony dystans wzdłuż torów. Dotknij wiersza, by otworzyć punkt pomiaru na mapie. Przez 3 minuty od odczytu w pobliżu przejazdu (od 1,25 km przed do 100 m za nim) uwzględniamy dodatkową możliwość postoju. Brak pozycji nie oznacza braku pociągu.</p>
+    <p>Co 30 sekund sprawdzamy ostatnie pozycje SKA1 w ODT. Pokazujemy pomiary z ostatnich 5 minut i przybliżony dystans wzdłuż torów. Dotknij pociągu na mapie lub na liście, by zobaczyć jego ostatnią pozycję. Strzałka pokazuje kierunek kursu wzdłuż trasy. Ikona szlabanu oznacza miejsce przejazdu. Nie znamy jego stanu.</p>
+    <p>Przez 3 minuty od odczytu w pobliżu przejazdu (od 1,25 km przed do 100 m za nim) uwzględniamy dodatkową możliwość postoju. Brak pozycji nie oznacza braku pociągu.</p>
     <h3>Ograniczenia</h3>
     <p>Aplikacja nie zna położenia szlabanów ani długości korka. Linia 100 obsługuje m.in. ruch towarowy, a na bocznicy odbywają się manewry. Te przejazdy mogą być zajęte o dowolnej porze. Brak prognozy lub pociągu na liście nie oznacza wolnej drogi.</p>
     <h3>Źródła i aktualność</h3>

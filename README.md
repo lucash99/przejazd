@@ -46,7 +46,15 @@ Ważny jest ukryty katalog [`.github/workflows`](.github/workflows/pages.yml). Z
 
 [Przejazd 109 001 488 na ul. Wojciecha Lipowskiego](https://www.openstreetmap.org/node/611016177) leży przy północnym końcu peronu [Kraków Bieżanów Drożdżownia](https://kolejemalopolskie.com.pl/pl/rozklad-jazdy-kml/krakow-biezanow-drozdzownia). W kierunku Wieliczki pociąg przecina ulicę przed zatrzymaniem, w stronę Krakowa po odjeździe. Generator liczy czas na odcinku między Bieżanowem a Drożdżownią z uwzględnieniem tego kierunku.
 
-Gdy widać Drożdżownię, aplikacja sprawdza [pozycje pojazdów w ODT](https://odt.org.pl/pl/data/feeds/37) co 30 sekund. W trybie „Teraz” pokazuje położenie z chwili pomiaru, jego czas i przybliżony dystans wzdłuż torów. Dotknięcie wiersza otwiera punkt na mapie. Dane bywają opóźnione o kilka minut, część kursów nie ma odczytu. Źródło przekazuje współrzędne pojazdu bez informacji o metodzie pomiaru.
+Gdy widać Drożdżownię, aplikacja sprawdza [pozycje pojazdów w ODT](https://odt.org.pl/pl/data/feeds/37) co 30 sekund. W trybie „Teraz” pokazuje położenie z chwili pomiaru, jego czas i przybliżony dystans wzdłuż torów. Dane bywają opóźnione o kilka minut, część kursów nie ma odczytu. Źródło przekazuje współrzędne pojazdu bez informacji o metodzie pomiaru.
+
+### Mapa SKA1
+
+Niebieskie ikony na mapie wskazują ostatnie pomiary, a zielony szlaban oznacza przejazd na ul. Lipowskiego. Trójkąt przy ikonie pokazuje kierunek kursu wzdłuż trasy GTFS. Gdy znaczniki się nakładają, cienka kreska łączy przesuniętą ikonę z kropką w miejscu pomiaru.
+
+- Dotknij ikony pociągu lub jego wiersza na liście, by przybliżyć ostatni pomiar. Pod mapą zobaczysz numer, kierunek, odległość i czas pomiaru oraz link do Google Maps. Widok podąża za kolejnymi pomiarami do ręcznego przesunięcia lub zmiany skali.
+- **Wszystkie** pokazuje wszystkie widoczne odczyty wraz z przejazdem. **Przejazd** przybliża okolicę szlabanów. **Powiększ** otwiera większą mapę.
+- Po wygaśnięciu odczytów widoczna pozostaje trasa bez ikon pociągów. Przy planowaniu na później i w trybie offline aplikacja pokazuje lokalny schemat okolicy.
 
 Aplikacja sprawdza identyfikator kursu, datę, czas z pojazdu i odległość od trasy. Odrzuca odczyty starsze niż 5 minut lub odległe o co najmniej 100 m od trasy. Pomiar między 1250 m przed a 100 m za przejazdem może dodać do prognozy przedział możliwego postoju na 3 minuty od pomiaru, z zaokrągleniem do pełnych minut. To umowny zapas. Pozycja pociągu nigdy nie skraca przedziału wyznaczonego z rozkładu i dostępnych opóźnień.
 
@@ -63,13 +71,14 @@ Aplikacja sprawdza identyfikator kursu, datę, czas z pojazdu i odległość od 
 
 W publicznym repozytorium po 60 dniach bez aktywności [GitHub może wyłączyć harmonogram](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Wtedy wybierz **Actions → Półłanki – GitHub Pages → Enable workflow**, a potem **Run workflow**. Datę danych sprawdzisz pod przyciskiem ⓘ w aplikacji.
 
-Gdy strona jest widoczna, pobiera aktualizacje ruchu co 90 sekund. Odrzuca dane starsze niż 5 minut. Odświeżanie ręczne uruchamia przycisk ze strzałką. Aplikacja nie pobiera lokalizacji telefonu, nie wymaga konta i nie przesyła ustawionego czasu dojazdu. Żądania o pliki trafiają do hostingu i serwisu ODT.
+Gdy strona jest widoczna, pobiera aktualizacje ruchu co 90 sekund. Odrzuca dane starsze niż 5 minut. Odświeżanie ręczne uruchamia przycisk ze strzałką. Aplikacja nie pobiera lokalizacji telefonu, nie wymaga konta i nie przesyła ustawionego czasu dojazdu. Żądania o pliki trafiają do hostingu i serwisu ODT. Mapa w widoku Drożdżowni pobiera podkład bezpośrednio z OpenStreetMap. Aplikacja nie pobiera kafelków do pracy offline.
 
 ## Źródła
 
 - [PKP Polskie Linie Kolejowe S.A.](https://www.plk-sa.pl/klienci-i-kontrahenci/api-otwarte-dane) udostępniają rozkład i dane o realizacji przewozów pasażerskich. [Polish Trains GTFS, Mikołaj Kuranowski](https://mkuran.pl/gtfs/) zawiera także dane Kolei Mazowieckich – KM sp. z o.o. Daty wytworzenia i pobrania zestawu są w `web/timetable.js` i w widoku „Jak to działa?”. Dane zostały przefiltrowane i przeliczone na osobne prognozy dla obu lokalizacji.
 - [Otwarte Dane Transportowe](https://odt.org.pl/pl/data/feeds/37) udostępniają aktualizacje kursów i pozycje pojazdów GTFS-RT dla tego rozkładu. Komunikaty mogą pojawiać się z opóźnieniem.
 - Schemat i współrzędne przejazdów powstały na podstawie danych [© autorzy OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright). Ilustracja Krakowa wygenerowana za pomocą AI jest dekoracyjna.
+- Interaktywna mapa korzysta z [Leaflet 1.9.4](https://leafletjs.com/) na [licencji BSD-2-Clause](web/leaflet/LICENSE). Podkład © [autorzy OpenStreetMap](https://www.openstreetmap.org/copyright).
 - [DM Sans](https://fontsource.org/fonts/dm-sans) jest dostępny na [licencji SIL OFL](web/OFL.txt).
 
 ## Uruchomienie lokalne
