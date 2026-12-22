@@ -1,0 +1,47 @@
+name: Półłanki – GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "37 3,11 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Pobierz rozkład i wyznacz kursy przez Półłanki
+        run: |
+          curl --fail --location --retry 3 --max-time 100 https://mkuran.pl/gtfs/polish_trains.zip -o "$RUNNER_TEMP/trains.zip"
+          python3 scripts/timetable.py --zip "$RUNNER_TEMP/trains.zip"
+      - name: Sprawdź prognozy i rozkład
+        run: |
+          node --test tests/*.test.js
+          python3 -m unittest discover -s tests
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
