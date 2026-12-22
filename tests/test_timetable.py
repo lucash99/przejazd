@@ -2,7 +2,7 @@ import io
 import unittest
 from zipfile import ZipFile
 
-from scripts.timetable import route_positions, seconds
+from scripts.timetable import route_positions, seconds, track_offsets
 
 
 class TimetableTest(unittest.TestCase):
@@ -24,3 +24,17 @@ class TimetableTest(unittest.TestCase):
             self.assertEqual(positions["express"][1], "91")
             self.assertAlmostEqual(positions["express"][2], 147.963, places=2)
             self.assertEqual(positions["freight"][1], "100")
+
+    def test_lipowskiego_both_directions(self):
+        with ZipFile(io.BytesIO(), "w") as feed:
+            feed.writestr("shapes.txt",
+                "shape_id,shape_pt_lat,shape_pt_lon,shape_dist_traveled\n"
+                "south,50.011372,20.035189,21.399\n"
+                "south,50.010883,20.035313,21.454\n"
+                "north,50.010883,20.035313,3.876\n"
+                "north,50.011372,20.035189,3.931\n")
+            positions = route_positions(feed)
+            self.assertEqual([positions[s][1] for s in ("north", "south")], ["109", "109"])
+            tracks = track_offsets(feed, positions, set(positions))
+            self.assertEqual([p[2] for p in tracks["north"]], [-22, 33])
+            self.assertEqual([p[2] for p in tracks["south"]], [-33, 22])

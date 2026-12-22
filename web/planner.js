@@ -21,13 +21,58 @@ globalThis.Planner = (() => {
     ) ?? null;
   }
 
-  function unpack(data) {
-    return data.trips.flatMap(([id, route, number, to, line, prev, next, ratio, dates]) =>
+  function unpack(data, site = "pollanki") {
+    const table = site === "drozdzownia" ? data.drozdzownia : data.trips;
+    return (table || []).flatMap(([id, route, number, to, line, prev, next, ratio, dates, shape]) =>
       dates.map(([day, left, right]) => ({
         id, key: id + "/" + day, route, number, to, line, prev, next, ratio, left, right,
+        track: data.tracks?.[shape],
         scheduled: Math.round(left + (right-left)*ratio)
       }))
     ).sort((a, b) => a.scheduled - b.scheduled);
+  }
+
+  // Each track follows the direction of this particular service. Negative offsets
+  // are before the crossing. Discard points too far from the route to place reliably.
+  function trackOffset(track, point) {
+    let best = 100 ** 2, offset = null;
+    for (let i=1; i<track.length; i++) {
+      const [lat,lon,from] = track[i-1], [lat2,lon2,to] = track[i];
+      const dx = (lon2-lon)*71500, dy = (lat2-lat)*111200;
+      const px = (point.lon-lon)*71500, py = (point.lat-lat)*111200;
+      const length2 = dx*dx + dy*dy;
+      if (!length2) continue;
+      const f = Math.max(0, Math.min(1, (px*dx+py*dy)/length2));
+      const distance2 = (px-f*dx)**2 + (py-f*dy)**2;
+      if (distance2 < best) {
+        best = distance2;
+        offset = Math.round(from + f*(to-from));
+      }
+    }
+    return offset;
+  }
+
+  function locate(trains, feed, time) {
+    if (!fresh(feed?.stamp, time)) return [];
+    const result = [];
+    for (const train of trains) {
+      const point = feed.positions.get(train.key);
+      if (!train.track || !point || point.stamp > time || !fresh(point.stamp, time)) continue;
+      const metres = trackOffset(train.track,point);
+      if (metres != null) result.push({...point, train, metres});
+    }
+    return result.sort((a,b) => Math.abs(a.metres)-Math.abs(b.metres));
+  }
+
+  function withApproaches(trains, positions, time) {
+    // A recent observation nearby can only add to the possible wait. Never infer
+    // that a gate is open from a train's location or extrapolate a stale speed.
+    const extra = [];
+    for (const {stamp,metres} of positions) {
+      if (metres < -1250 || metres > 100 || time < stamp || time-stamp >= 180) continue;
+      extra.push({start:minute(stamp), end:Math.ceil(stamp/60)*60+180});
+    }
+    return extra.length ? trains.concat(extra) : trains;
   }
 
   function deviation(event, expected) {
@@ -100,5 +145,6 @@ globalThis.Planner = (() => {
     });
   }
 
-  return { date, clock, hm, minute, fresh, fromLocal, unpack, predict, segments, options, plan };
+  return { date, clock, hm, minute, fresh, fromLocal, unpack, predict, segments, options, plan,
+    trackOffset, locate, withApproaches };
 })();

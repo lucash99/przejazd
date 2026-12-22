@@ -57,6 +57,55 @@ test("GTFS-RT odczytuje zdarzenia na przystanku i odrzuca urwany komunikat", () 
   assert.equal(predict(trips,feed,110)[0].pass,3712);
   assert.throws(()=>Realtime.parse(bytes.slice(0,-1),new Set()));
 });
+test("pozycja GTFS-RT wymaga czasu pomiaru, właściwego kursu i dnia", () => {
+  const field = (tag,bytes) => [tag,bytes.length,...bytes];
+  const float = n => {const b=Buffer.alloc(4);b.writeFloatLE(n);return [...b];};
+  const trip = [...field(10,Buffer.from("abc")),...field(26,Buffer.from("20260101"))];
+  const coordinates = [13,...float(50.011),21,...float(20.035)];
+  const vehicle = stamp => field(18,field(34,[...field(10,trip),...field(18,coordinates),...stamp]));
+  const message = Uint8Array.from([...field(10,[24,120]),...vehicle([40,110]),...vehicle([40,90]),...vehicle([])]);
+  const ids = new Set(["abc"]);
+  const report = Realtime.parsePositions(message,ids);
+  assert.equal(Realtime.parsePositions(message,new Set()).positions.size,0);
+  assert.throws(()=>Realtime.parsePositions(message.slice(0,-1),ids));
+  assert.equal(report.positions.size,1);
+  assert.equal(report.positions.get("abc/20260101").stamp,110);
+  const train = {...trips[0],track:[[50.01,20.035,-200],[50.012,20.035,20]]};
+  const [position] = Planner.locate([train],report,120);
+  assert.equal(position.metres,-90);
+  assert.equal(Planner.locate([train],report,411).length,0);
+  assert.equal(Planner.locate([{...train,key:"abc/20260102"}],report,120).length,0);
+  assert.equal(Planner.trackOffset(train.track,{lat:51,lon:20.035}),null);
+});
+test("pomiar przy przejeździe może jedynie wydłużyć przedział ryzyka", () => {
+  const timetable = [{start:900,end:1020}];
+  const p = {stamp:610,metres:-200};
+  const traffic = Planner.withApproaches(timetable,[p],670);
+  assert.equal(plan(traffic,sample,670,0).leave,1140);
+  assert.equal(plan(timetable,sample,670,0).leave,660);
+  for (const point of [{...p,metres:250},{...p,metres:-2000},{...p,stamp:490}]) {
+    assert.deepEqual(Planner.withApproaches(timetable,[point],670),timetable);
+  }
+});
+test("Drożdżownia ma oddzielny rozkład, obie strony przejazdu i oba kierunki", () => {
+  const list = unpack(POLLANKI,"drozdzownia");
+  assert.ok(list.length > 0);
+  const other = new Set(unpack(POLLANKI).map(t=>t.key));
+  const days = new Map(), directions = new Set();
+  for (const train of list) {
+    assert.equal(train.line,"109");
+    assert(!other.has(train.key));
+    assert.ok(train.scheduled >= train.left && train.scheduled <= train.right);
+    days.set(date(train.scheduled),(days.get(date(train.scheduled))||0)+1);
+    const at = Planner.trackOffset(train.track,{lat:50.0110811,lon:20.0352466});
+    assert.ok(at != null && Math.abs(at)<=2);
+    const platform = Planner.trackOffset(train.track,{lat:50.010433,lon:20.035364});
+    if (train.route === "SKA1") directions.add(Math.sign(platform));
+  }
+  assert.deepEqual(directions,new Set([-1,1]));
+  assert.ok(Math.min(...days.values()) >= 10);
+  assert.equal(days.size,Math.round((POLLANKI.until-POLLANKI.fromTime)/86400));
+});
 test("publikowany rozkład obejmuje każdy dzień i daje prawidłowe rekomendacje", () => {
   const all = unpack(POLLANKI);
   const schedule = predict(all,null,0);

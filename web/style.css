@@ -55,6 +55,9 @@ header {min-height:94px;gap:22px}
 .how {border:1px solid #dbe1dc;border-radius:32px;padding:10px 15px;font-weight:650;background:#fff}
 .how svg {width:18px;height:18px}
 .card {background:white;border:1px solid #e1e6e1;box-shadow:0 2px 6px #15362604,0 4px 16px #15362603;border-radius:22px;min-width:0;padding:var(--pad)}
+.locations {display:flex;gap:4px;padding:4px;background:#e5ebe6;border-radius:16px;margin-bottom:var(--gap);max-width:440px}
+.locations button {flex:1;min-height:44px;font-weight:720;font-size:15px;letter-spacing:-.3px;border-radius:12px;color:#425b54}
+.locations button[aria-pressed=true] {background:var(--green);color:white;box-shadow:0 2px 5px #16362d20}
 .summary {padding:0;overflow:hidden}
 .hero {position:relative;isolation:isolate;background:#d9f0e5;min-height:248px;display:flex;align-items:center;color:#0b453b}
 .hero-art {position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#d9f0e5 16%,#d9f0e5e8 27%,#d9f0e500 46%),url("krakow.webp") right bottom/auto 100% no-repeat}
@@ -97,6 +100,7 @@ header {min-height:94px;gap:22px}
 .right {transform:rotate(-90deg)}
 .subtitle {color:var(--muted);font-size:14px;line-height:1.4;margin-top:3px}
 .chart {grid-area:chart}
+#proximity {font-size:13px;border-radius:10px;padding:10px 12px;color:#853912;background:#fff2e8;margin-top:12px}
 .switch {display:flex;background:var(--soft);border:1px solid #edf1ed;border-radius:11px;padding:3px;gap:3px}
 .switch button {padding:6px 11px;font-size:13px;border-radius:8px;font-weight:650;color:var(--muted)}
 .switch [aria-pressed=true] {background:white;box-shadow:0 1px 5px #16362d1a;color:var(--green)}
@@ -140,6 +144,22 @@ details[open] summary svg {transform:rotate(180deg)}
 .b {left:54%;top:55.4%}
 .c {left:71.2%;top:26%}
 .map .a,.crossings li:first-child .marker {background:#02795c}
+.map.lipowskiego {background-image:url("lipowskiego.svg")}
+.lipowskiego .a {top:43.18%;left:49.46%}
+#drozdzownia-card .note {margin-top:16px}
+#observations {border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+#observations h3 {margin:0;letter-spacing:-.45px}
+#observations .title-row {min-height:25px}
+#observations .title-row svg {color:var(--green)}
+.observation {display:flex;align-items:center;gap:12px;padding:14px 0;color:inherit;text-decoration:none}
+.observation:last-child {padding-bottom:0}
+.observation+.observation {border-top:1px solid var(--line)}
+.observation .destination {min-width:0}
+.observation strong {font-size:15px}
+.position-icon {color:var(--green);display:grid;place-items:center;background:#e8f4ee;border-radius:50%;width:32px;height:32px}
+.position-icon svg {width:17px;height:17px}
+.measured {text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.measured small {display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .crossings {padding:0}
 .crossings li {list-style:none;padding:14px 0;gap:13px}
 .crossings li+li,.train-row+.train-row {border-top:1px solid var(--line)}
@@ -221,6 +241,11 @@ input {display:block;min-width:0;width:100%;margin:5px 0 0;padding:10px;border:1
   .how svg {width:19px;height:19px}
   .how span {display:none}
   .card {border-radius:19px}
+  .locations {max-width:none}
+  .locations button {font-size:14px}
+  .observation {gap:8px}
+  .observation strong {font-size:14px}
+  .observation small {font-size:12px}
   .hero {align-items:flex-start;min-height:235px}
   .hero-art {--art-size:65%;background-image:linear-gradient(180deg,#d9f0e5 calc(101% - var(--art-size)),#d9f0e500 calc(113% - var(--art-size))),linear-gradient(110deg,#d9f0e5 24%,#d9f0e5bf 42%,#d9f0e500 61%),url("krakow.webp");background-position:center,center,right bottom;background-repeat:no-repeat;background-size:cover,cover,auto var(--art-size)}
   .hero-copy {padding:21px}
@@ -285,7 +310,7 @@ input {display:block;min-width:0;width:100%;margin:5px 0 0;padding:10px;border:1
   .switch button {padding-inline:6px}
   .source .control-copy {gap:1px 5px}
   .source .control-copy span {font-size:11px}
-  .train-symbol {display:none}
+  .train-symbol,.position-icon {display:none}
   #duration {width:60px;font-size:14px}
 }
 @media(max-width:350px) {

@@ -1,7 +1,7 @@
 {
-  "name": "Półłanki – przejazdy w Krakowie",
-  "short_name": "Półłanki",
-  "description": "Zaplanuj wyjazd między pociągami na ul. Półłanki w Krakowie.",
+  "name": "Przejazdy – Półłanki i Drożdżownia",
+  "short_name": "Przejazdy",
+  "description": "Zaplanuj wyjazd między pociągami na Półłankach i ul. Lipowskiego w Krakowie.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",

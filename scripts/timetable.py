@@ -1,4 +1,4 @@
-"""Generate the Półłanki timetable from Polish Trains GTFS. Python >= 3.9."""
+"""Generate separate Kraków crossing timetables from Polish Trains GTFS."""
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -14,9 +14,9 @@ from zoneinfo import ZoneInfo
 URL = "https://mkuran.pl/gtfs/polish_trains.zip"
 ZONE = ZoneInfo("Europe/Warsaw")
 OUT = Path(__file__).resolve().parents[1] / "web" / "timetable.js"
-# Centres of the road crossings, south to north. © OpenStreetMap contributors.
+# Półłanki (south to north) and ul. Lipowskiego by the platform. © OpenStreetMap contributors.
 CROSSINGS = {"91": (50.020314, 20.037328), "100": (50.020511, 20.038736),
-             "bocznica": (50.020975, 20.039637)}
+             "bocznica": (50.020975, 20.039637), "109": (50.0110811, 20.0352466)}
 
 
 def rows(feed, name):
@@ -56,6 +56,22 @@ def midnight(date):
     return datetime.strptime(date, "%Y%m%d").replace(tzinfo=ZONE)
 
 
+def track_offsets(feed, positions, shapes):
+    """Signed metres along each train's route, with zero at the Lipowskiego crossing."""
+    tracks = defaultdict(list)
+    for row in rows(feed, "shapes"):
+        shape = row["shape_id"]
+        if shape not in shapes:
+            continue
+        km = float(row["shape_dist_traveled"]) - positions[shape][2]
+        tracks[shape].append([float(row["shape_pt_lat"]), float(row["shape_pt_lon"]), round(1000*km)])
+    for shape in shapes:
+        points = tracks[shape]
+        if not points or not points[0][2] < 0 < points[-1][2]:
+            raise ValueError(f"Brak geometrii trasy {shape}")
+    return tracks
+
+
 def seconds(value):
     h, m, s = map(int, value.split(":"))
     return 3600*h + 60*m + s  # GTFS hours may exceed 23.
@@ -81,7 +97,9 @@ def build(feed):
             stops[row["trip_id"]].append(row)
 
     entries = []
+    drozdzownia = []
     counts = Counter()
+    ska_counts = Counter()
     for trip_id, trip in trips.items():
         _, line, km = positions[trip["shape_id"]]
         times = sorted(stops[trip_id], key=lambda r: int(r["stop_sequence"]))
@@ -100,13 +118,20 @@ def build(feed):
                     right = left + int((arr-dep).total_seconds())
                 passed = datetime.fromtimestamp(left + (right-left)*ratio, ZONE)
                 if start <= passed < end:
-                    counts[passed.date()] += 1
+                    if line == "109":
+                        ska_counts[passed.date()] += 1
+                    elif line == "91":
+                        counts[passed.date()] += 1
                     runs.append([int(date), left, right])
             if runs:
                 route = routes[trip["route_id"]]["route_short_name"]
                 number = trip["plk_train_number"] or trip["trip_short_name"].split(" ")[0]
-                entries.append([trip_id, route, number, trip["trip_headsign"], line,
-                                int(a["stop_sequence"]), int(b["stop_sequence"]), ratio, runs])
+                entry = [trip_id, route, number, trip["trip_headsign"], line,
+                         int(a["stop_sequence"]), int(b["stop_sequence"]), ratio, runs]
+                if line == "109":
+                    drozdzownia.append(entry + [trip["shape_id"]])
+                else:
+                    entries.append(entry)
             break
         else:
             raise ValueError(f"Brak odcinka dla {trip_id}")
@@ -119,11 +144,17 @@ def build(feed):
         day = start.date() + timedelta(days=n)
         if counts[day] < 40:
             raise ValueError(f"Podejrzanie mało pociągów {day}: {counts[day]}")
+        if ska_counts[day] < 10:
+            raise ValueError(f"Sprawdź rozkład w Drożdżowni {day}: {ska_counts[day]} kursów")
     print(f"{start.date()} – {end.date() - timedelta(days=1)}, {sum(counts.values())} kursów, "
           f"{min(counts.values())}–{max(counts.values())} dziennie")
     print("Warianty tras wg przejazdu:", Counter(p[1] for p in positions.values()))
+    print(f"Drożdżownia: {sum(ska_counts.values())} kursów, "
+          f"{min(ska_counts.values())}–{max(ska_counts.values())} dziennie")
+    tracks = track_offsets(feed, positions, {entry[-1] for entry in drozdzownia})
     return dict(version=info["feed_version"], obtained=now.isoformat(timespec="seconds"),
-                fromTime=int(start.timestamp()), until=int(end.timestamp()), trips=entries)
+                fromTime=int(start.timestamp()), until=int(end.timestamp()), trips=entries,
+                drozdzownia=drozdzownia, tracks=tracks)
 
 
 def main():

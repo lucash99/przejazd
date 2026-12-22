@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 372 176">
+  <title>Przejazd przy ul. Wojciecha Lipowskiego i peron Drożdżowni. © OpenStreetMap</title>
+  <defs>
+    <path id="road" d="M-10 138L79 117L121 106L165 89L202 63Q218 51 243 45Q271 39 272 7L274 -10"/>
+    <path id="rail" d="M165 -10Q180 40 184 76Q193 138 190 190"/>
+    <path id="side" d="M139 -50Q166 15 176 81M165 89L171 120L180 134L183 190M-10 73L165 25M170 53L-10 104M171 120L25 190M36 126L66 190M272 7L385 -7M254 42L257 78L390 68M-10 12L77 -10"/>
+  </defs>
+  <rect width="372" height="176" fill="#eeeee5"/>
+  <path fill="#d5e6d2" d="M195 180L195 99L231 79L245 98L267 160L334 177ZM204 0L212 46L256 33L265 0ZM277 44L380 27V70L268 74ZM71 0H147L156 22L103 35Z"/>
+  <path d="M235 -10Q238 22 236 51T244 135Q268 179 235 198" fill="none" stroke="#abd4dc" stroke-width="5"/>
+  <g fill="#e1e2d9" stroke="#d7d9d1">
+    <path d="M21 21l25 -6 3 12 -25 6ZM61 12l18 -5 5 17 -18 5ZM114 58l16 -4 3 8 -16 5ZM130 13l17 -4 4 13 -17 4ZM12 110l21 -5 3 11 -21 5ZM286 19h27v13h-27ZM334 93h30v11h-30ZM277 123l21 -4 3 15 -21 4ZM123 156l23 -6 4 18 -23 6Z"/>
+  </g>
+  <g fill="none">
+    <use xlink:href="#side" stroke="white" stroke-width="7"/>
+    <use xlink:href="#road" stroke="white" stroke-width="14"/>
+    <use xlink:href="#road" stroke="#7abbaa" stroke-width="9"/>
+    <use xlink:href="#road" stroke="#27927d" stroke-width="4.5"/>
+    <use xlink:href="#rail" stroke="#808b89" stroke-width="5"/>
+    <use xlink:href="#rail" stroke="#faf9ef" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <path stroke="#819289" stroke-width="4" d="M182 91Q189 143 185 184"/>
+  </g>
+  <g fill="#52675e" font-family="Helvetica, sans-serif" font-weight="600" font-size="12" stroke="#f8faf2" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
+    <text x="88" y="19">Bieżanów</text><text x="202" y="164">Wieliczka</text>
+    <text transform="translate(39 111) rotate(-15)">ks. Łaczka</text>
+    <text transform="translate(231 37) rotate(-17)">Lipowskiego</text>
+    <text x="206" y="104">Peron</text><text x="206" y="119">Drożdżownia</text>
+  </g>
+</svg>

@@ -5,7 +5,7 @@
   const now = () => Math.floor(Date.now()/1000);
   let data = window.POLLANKI;
   const dayLabel = (t, year = false) => date(t).split("-").reverse().slice(0, year ? 3 : 2).join(".");
-  const lineLabels = { "91": "Linia 91", "100": "Linia 100", bocznica: "Bocznica" };
+  const lineLabels = { "91": "Linia 91", "100": "Linia 100", bocznica: "Bocznica", "109": "Linia 109" };
   const printedDate = iso => {
     const t = Date.parse(iso)/1000;
     return dayLabel(t, true) + " o " + hm(t);
@@ -35,19 +35,51 @@
     return;
   }
 
-  let trips = unpack(data);
-  let ids = new Set(trips.map(t => t.id));
+  const readSetting = key => {
+    try { return localStorage.getItem(key); } catch { return null; }
+  };
+  const remember = (key,value) => {
+    try { localStorage.setItem(key,value); } catch {}
+  };
+  const siteKey = "przejazdy.site.v1";
+  const travelKey = () => site + ".travel.v1";
+  const fromHash = () => ["drozdzownia","pollanki"].find(s => location.hash === "#"+s);
+  let site, trips, ids, positionIds;
+  const isDrozdzownia = () => site === "drozdzownia";
   let timetableCheck = now();
-  const key = "pollanki.travel.v1";
   let travel = 5, selected = null, hours = 1, live = null, fetching = false;
+  let vehicles = null, readingPositions = false, positionsChecked = 0, positionsUntil = Infinity;
+  let proximity = false;
   let lastAttempt = 0, lastMinute = 0, lastFresh = false;
   let feedback = "", feedbackTimer;
   let predictions = [];
   let predictedFrom, predictedMinute;
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored != null && Number.isInteger(+stored) && +stored >= 0 && +stored <= 180) travel = +stored;
-  } catch { /* The planner also works without storage. */ }
+
+  function indexTimetable() {
+    positionIds = new Set((data.drozdzownia || []).map(t => t[0]));
+    ids = new Set([...data.trips.map(t => t[0]), ...positionIds]);
+    trips = unpack(data,site);
+    predictedMinute = undefined;
+  }
+
+  function selectSite(value) {
+    site = value === "drozdzownia" ? value : "pollanki";
+    const stored = readSetting(travelKey());
+    travel = stored != null && Number.isInteger(+stored) && +stored >= 0 && +stored <= 180 ? +stored : 5;
+    for (const name of ["pollanki","drozdzownia"]) {
+      $("site-"+name).setAttribute("aria-pressed",name === site);
+      $(name+"-card").hidden = name !== site;
+    }
+    $("travel-site").textContent = isDrozdzownia() ? "do przejazdu na ul. Lipowskiego" : "do przejazdu nr 1 na Półłankach";
+    $("all-title").textContent = isDrozdzownia() ? "Pociągi na Lipowskiego" : "Pociągi na Półłankach";
+    $("trains-subtitle").textContent = isDrozdzownia() ? "Szacowane godziny przejazdu przez ul. Lipowskiego" :
+      "Szacowane godziny przejazdu przez Półłanki";
+    remember(siteKey,site);
+    showFeedback("");
+    indexTimetable();
+    if (isDrozdzownia()) refreshPositions();
+    render();
+  }
 
   function showSource(time) {
     const earliest = selected ?? minute(time);
@@ -55,13 +87,14 @@
     const connected = fresh(live?.stamp, time);
     const anyMatch = connected && predictions.some(t => t.matched && t.end > earliest && t.start < start + hours*3600);
     const source = $("source");
-    source.classList.toggle("live", Boolean(anyMatch));
+    source.classList.toggle("live", Boolean(anyMatch || proximity));
     source.classList.toggle("busy", fetching);
     $("refresh").disabled = fetching;
-    $("status").textContent = anyMatch ? "Z opóźnieniami" : "Tylko rozkład";
+    $("status").textContent = anyMatch ? "Z opóźnieniami" : proximity ? "Rozkład i pozycja" : "Tylko rozkład";
     $("stamp").textContent = fetching ? "Sprawdzam dane…" : feedback ? feedback :
       !navigator.onLine ? "Tryb offline" :
       anyMatch ? "Dane z " + hm(live.stamp) :
+      proximity ? "Pomiar przy torach" :
       start > time + 3*3600 ? "Planowany wyjazd" :
       connected ? "Bez korekt w tym okresie" : "Brak świeżych danych";
     $("validity").textContent = "Rozkład od " + dayLabel(data.fromTime, true) + " do " +
@@ -76,7 +109,7 @@
     const symbol = node("span", "train-symbol" + (t.right - t.left > 300 ? " fast" : ""));
     symbol.innerHTML = '<svg aria-hidden="true"><use href="#train"/></svg>';
     const destination = node("div", "destination");
-    const lineInfo = t.line === "91" ? "" : " · " + lineLabels[t.line];
+    const lineInfo = ["91","109"].includes(t.line) ? "" : " · " + lineLabels[t.line];
     destination.append(node("strong", "", t.to), node("small", "", t.route + " " + t.number + lineInfo));
     const time = node("div", "prediction", hm(t.centre));
     const delta = Math.round(t.adjustment/60);
@@ -102,7 +135,40 @@
     $("all-trains").replaceChildren(...list.map(t => trainRow(t,day)));
   }
 
-  function chart(result) {
+  function showPositions(points, time) {
+    positionsUntil = Infinity;
+    $("observations").hidden = !isDrozdzownia() || selected != null;
+    const list = $("locations-list");
+    list.replaceChildren();
+    if (!isDrozdzownia()) return;
+    for (const p of points) {
+      const age = time-p.stamp;
+      for (const limit of [60,120,180,240,300,301]) {
+        if (age < limit) positionsUntil = Math.min(positionsUntil, p.stamp + limit);
+      }
+      if ($("observations").hidden) continue;
+      const row = node("a","observation");
+      row.href = "https://www.google.com/maps/search/?api=1&query=" + p.lat.toFixed(6) + "%2C" + p.lon.toFixed(6);
+      row.target = "_blank";
+      row.rel = "noopener noreferrer";
+      const metres = Math.abs(p.metres);
+      const distance = metres < 1000 ? Math.round(metres/50)*50 + " m" :
+        (metres/1000).toFixed(1).replace(".",",") + " km";
+      const where = metres <= 100 ? "Przy przejeździe" : distance + (p.metres < 0 ? " przed" : " za") + " przejazdem";
+      const info = node("div","destination");
+      info.append(node("strong","",where),node("small","",p.train.number+" → "+p.train.to));
+      const measured = node("div","measured",clock(p.stamp));
+      measured.append(node("small","",age < 60 ? "przed chwilą" : Math.floor(age/60)+" min temu"));
+      const pin = node("span","position-icon");
+      pin.innerHTML = '<svg aria-hidden="true"><use href="#pin"/></svg>';
+      row.append(pin,info,measured);
+      list.append(row);
+    }
+    if (!points.length) list.append(node("p","empty",readingPositions ? "Sprawdzam pozycje…" :
+      "Brak pozycji SKA1 z ostatnich 5 minut. Prognoza nadal korzysta z dostępnych godzin kursów."));
+  }
+
+  function chart(result, traffic) {
     const wrap = $("timeline");
     wrap.replaceChildren();
     $("hour").setAttribute("aria-pressed", hours === 1);
@@ -133,7 +199,7 @@
     const pct = sec => 100*(sec-start)/(end-start);
     const meter = node("div","meter"), bands = node("div","bands"), ticks = node("div","ticks");
     const description = [];
-    for (const b of segments(predictions,start,end)) {
+    for (const b of segments(traffic,start,end)) {
       const strip = node("span", b.trains.length ? "risk" : "");
       strip.style.width = (pct(b.end)-pct(b.start))+"%";
       strip.title = hm(b.start)+"–"+hm(b.end)+(b.trains.length ? " możliwy postój" : " spokojniej");
@@ -178,7 +244,12 @@
       predictedMinute = lastMinute;
     }
     if (start+3600>=data.until-300) hours=1;
-    const result = plan(predictions, data, earliest, travel, hours);
+    const points = isDrozdzownia() ? Planner.locate(predictions,vehicles,time) : [];
+    showPositions(points,time);
+    const traffic = Planner.withApproaches(predictions,points,time);
+    const result = trips.length ? plan(traffic, data, earliest, travel, hours) : null;
+    proximity = Boolean(result) && traffic.slice(predictions.length).some(t => t.end > earliest);
+    $("proximity").hidden = !proximity;
     $("earliest").textContent = selected == null ? "Teraz" :
       (date(selected) === date(time) ? "Dziś " : dayLabel(selected) + " · ") + hm(selected);
     $("duration").textContent = travel+" min";
@@ -202,25 +273,28 @@
       $("window").textContent = result ? "Sprawdź późniejszy termin." : "Dane do "+dayLabel(data.until-1,true);
     }
     $("warning").hidden = false;
-    if (!result) {
+    if (!trips.length) {
+      $("warning").textContent = "Brakuje rozkładu dla wybranego przejazdu. Odśwież stronę po połączeniu z internetem.";
+    } else if (!result) {
       $("warning").textContent = time >= data.until ?
         "Rozkład wygasł. Połącz się z siecią i odśwież stronę. Jeśli to nie pomoże, sprawdź aktualizację w GitHub Actions." :
         "Nie ma wystarczających danych na tę godzinę. Zmień termin lub czas dojazdu.";
     } else if (time - Date.parse(data.version)/1000 > 3*86400) {
       $("warning").textContent = "Rozkład z "+dayLabel(Date.parse(data.version)/1000,true)+" może nie obejmować ostatnich zmian.";
     } else $("warning").hidden = true;
-    const lines = new Set(["91"]);
+    const lines = new Set([isDrozdzownia() ? "109" : "91"]);
     for (const t of predictions) {
       if (result && t.end > earliest && t.start < result.end) lines.add(t.line);
     }
-    $("range").textContent = [...lines].map(k => lineLabels[k]).join(", ") + " · Tylko pociągi pasażerskie" +
+    $("range").textContent = (isDrozdzownia() ? "Linia 109 · ul. Lipowskiego" :
+      [...lines].map(k => lineLabels[k]).join(", ") + " · Tylko pociągi pasażerskie") +
       (date(earliest) !== date(time) ? " · " + dayLabel(earliest) : "");
-    document.querySelectorAll(".crossings .tag").forEach((tag,index) => {
-      const active = Boolean(result) && lines.has(["91","100","bocznica"][index]);
+    $(site+"-card").querySelectorAll(".crossings .tag").forEach((tag,index) => {
+      const active = Boolean(result) && lines.has(isDrozdzownia() ? "109" : ["91","100","bocznica"][index]);
       tag.classList.toggle("active",active);
       tag.textContent = active ? "Prognoza" : "Brak danych";
     });
-    chart(result);
+    chart(result,traffic);
     const rows = result ? predictions.filter(t => t.centre>=minute(earliest) && t.centre<data.until).slice(0,4) : [];
     $("trains").replaceChildren(...rows.map(t => trainRow(t, date(time))));
     if (!rows.length) $("trains").append(node("p","empty","Brak kolejnych kursów w dostępnym rozkładzie."));
@@ -239,14 +313,25 @@
       if (!match) return;
       const updated = JSON.parse(match[1]);
       if (Date.parse(updated.version) <= Date.parse(data.version) || updated.until <= now()) return;
-      const updatedTrips = unpack(updated);
-      if (updatedTrips.length === 0) return;
+      if (!updated.trips?.length || !updated.drozdzownia?.length || !updated.tracks) return;
       data = updated;
-      trips = updatedTrips;
-      ids = new Set(trips.map(t => t.id));
-      predictedFrom = undefined;
+      indexTimetable();
       render();
     } catch { /* Continue using the last complete schedule. */ }
+  }
+
+  async function refreshPositions() {
+    if (!isDrozdzownia() || readingPositions || !navigator.onLine || !positionIds.size || now() >= data.until) return;
+    positionsChecked = now();
+    readingPositions = true;
+    try {
+      const feed = await Realtime.loadPositions(positionIds);
+      if (fresh(feed.stamp,now()) && (!vehicles || feed.stamp >= vehicles.stamp)) vehicles = feed;
+    } catch { /* A missing position must not block trip updates. */ }
+    finally {
+      readingPositions = false;
+      if (isDrozdzownia()) render();
+    }
   }
 
   function showFeedback(message) {
@@ -270,6 +355,7 @@
       return;
     }
     fetching = true;
+    refreshPositions();
     showSource(time);
     try {
       const feed = await Realtime.load(ids);
@@ -288,7 +374,7 @@
 
   function changeTravel(value) {
     travel = Math.max(0,Math.min(180,value));
-    try { localStorage.setItem(key, String(travel)); } catch {}
+    remember(travelKey(),String(travel));
     render();
   }
 
@@ -342,16 +428,26 @@
   $("more").onclick = () => changeTravel(travel+1);
   $("hour").onclick = () => { hours=1; render(); };
   $("two").onclick = () => { hours=2; render(); };
+  for (const name of ["pollanki","drozdzownia"]) {
+    $("site-"+name).onclick = () => {
+      if (site === name) return;
+      try { history.replaceState(null,"","#"+name); } catch { /* Local file preview. */ }
+      selectSite(name);
+    };
+  }
+  window.addEventListener("hashchange",() => selectSite(fromHash()));
   function tick() {
-    if (document.hidden && lastMinute) return;
+    if (document.hidden && lastAttempt) return;
     const time = now();
     $("time").textContent = clock(time);
-    if (minute(time)!==lastMinute || fresh(live?.stamp,time)!==lastFresh) render();
+    if (minute(time)!==lastMinute || fresh(live?.stamp,time)!==lastFresh || time>=positionsUntil) render();
     if (time-lastAttempt >= 90 || time<lastAttempt) refresh();
+    else if (isDrozdzownia() && (time-positionsChecked >= 30 || time<positionsChecked)) refreshPositions();
   }
   window.addEventListener("online",() => refresh());
   window.addEventListener("offline",() => { showFeedback(""); render(); });
   document.addEventListener("visibilitychange",tick);
+  selectSite(fromHash() ?? readSetting(siteKey));
   tick();
   setInterval(tick,1000);
 })();
