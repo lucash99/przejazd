@@ -50,18 +50,20 @@
   let timetableCheck = now();
   let travel = 5, selected = null, hours = 1, live = null, fetching = false;
   let vehicles = null, readingPositions = false, positionsChecked = 0, positionsUntil = Infinity;
-  let proximity = false;
+  let proximity = false, forecastEnd = null, updatesUntil = Infinity;
   let lastAttempt = 0, lastMinute = 0, lastFresh = false;
   let feedback = "", feedbackTimer;
   let predictions = [];
   let predictedFrom, predictedMinute;
 
   function indexTimetable() {
-    positionIds = new Set((data.drozdzownia || []).map(t => t[0]));
-    ids = new Set([...data.trips.map(t => t[0]), ...positionIds]);
+    const all = data.trips.concat(data.drozdzownia || []);
+    ids = new Set(all.map(t => t[0]));
+    positionIds = new Set(all.filter(t => data.tracks?.[t[9]]).map(t => t[0]));
     trips = unpack(data,site);
-    overview = isDrozdzownia() ? Object.values(data.tracks || {}).reduce((longest,track) =>
-      track.length > longest.length ? track : longest, []) : [];
+    overview = trips.reduce((best,t) => t.track?.length > best.length ? t.track : best, []);
+    // With no readings show the local section, not the whole intercity route.
+    if (!isDrozdzownia()) overview = overview.filter(p => Math.abs(p[2]) <= 5000);
     predictedMinute = undefined;
   }
 
@@ -80,7 +82,9 @@
     remember(siteKey,site);
     showFeedback("");
     indexTimetable();
-    if (isDrozdzownia()) refreshPositions();
+    const card = $(site+"-card");
+    card.querySelector(".subtitle").after($("observations"));
+    $("positions-title").textContent = isDrozdzownia() ? "Ostatnie pozycje SKA1" : "Ostatnie pozycje · linia 91";
     render();
   }
 
@@ -88,18 +92,22 @@
     const earliest = selected ?? minute(time);
     const start = earliest + travel*60;
     const connected = fresh(live?.stamp, time);
-    const anyMatch = connected && predictions.some(t => t.matched && t.end > earliest && t.start < start + hours*3600);
+    const {total,matched,current} = Planner.coverage(predictions,earliest,forecastEnd ?? earliest,time);
+    const older = matched > current;
+    const age = !older ? "Do 90 s" : current ? "Część ponad 90 s" : "Ponad 90 s";
     const source = $("source");
-    source.classList.toggle("live", Boolean(anyMatch || proximity));
+    source.classList.toggle("live", Boolean(matched || proximity));
+    source.classList.toggle("older",older);
     source.classList.toggle("busy", fetching);
     $("refresh").disabled = fetching;
-    $("status").textContent = anyMatch ? "Z opóźnieniami" : proximity ? "Rozkład i pozycja" : "Tylko rozkład";
+    $("status").textContent = matched ? "Aktualizacje "+matched+"/"+total :
+      proximity ? "Rozkład i pozycja" : "Tylko rozkład";
     $("stamp").textContent = fetching ? "Sprawdzam dane…" : feedback ? feedback :
       !navigator.onLine ? "Tryb offline" :
-      anyMatch ? "Dane z " + hm(live.stamp) :
+      matched ? age + " · " + clock(live.stamp) :
       proximity ? "Pomiar przy torach" :
       start > time + 3*3600 ? "Planowany wyjazd" :
-      connected ? "Bez korekt w tym okresie" : "Brak świeżych danych";
+      !connected ? "Brak świeżych danych" : total ? "Aktualizacje 0/"+total : "Brak kursów w prognozie";
     $("validity").textContent = "Rozkład od " + dayLabel(data.fromTime, true) + " do " +
       dayLabel(data.until-1, true) + ". Utworzony " + printedDate(data.version) +
       ", pobrany " + printedDate(data.obtained) + "." +
@@ -120,8 +128,11 @@
     if (t.matched && delta !== 0) {
       row.append(node("span", "tag late", (delta > 0 ? "+" : "−") + Math.abs(delta) + " min"));
     }
-    const source = t.matched ? "Z aktualizacji" : "Z rozkładu";
-    time.append(node("small", "", date(t.centre) !== base ? dayLabel(t.centre) : source));
+    const older = t.matched && !Planner.recent(t.updated,now());
+    const source = older ? "Starsze dane" : t.matched ? "Z aktualizacji" : "Z rozkładu";
+    const label = node("small", older ? "older" : "", date(t.centre) !== base ? dayLabel(t.centre) : source);
+    if (t.matched) label.title = "Aktualizacja z "+clock(t.updated);
+    time.append(label);
     row.append(time);
     return row;
   }
@@ -140,19 +151,21 @@
 
   function showPositions(points, time) {
     positionsUntil = Infinity;
-    $("observations").hidden = !isDrozdzownia() || selected != null;
+    $("observations").hidden = selected != null || !overview.length || time >= data.until;
     const list = $("locations-list");
     const activeRow = document.activeElement?.closest(".observation")?.dataset.trip;
     list.replaceChildren();
-    const showMap = !$("observations").hidden && overview.length && navigator.onLine && railMap;
+    const showMap = Boolean(!$("observations").hidden && navigator.onLine && railMap);
     const markers = [];
     for (const p of points) {
       const age = time-p.stamp;
-      for (const limit of [60,120,180,240,300,301]) {
+      for (const limit of [60,Planner.recentAge+1,120,180,240,300,Planner.maxAge+1]) {
         if (age < limit) positionsUntil = Math.min(positionsUntil, p.stamp + limit);
       }
       if ($("observations").hidden) continue;
       const row = node(showMap ? "button" : "a","observation");
+      const older = !Planner.recent(p.stamp,time);
+      row.classList.toggle("older",older);
       row.dataset.trip = p.train.key;
       const href = "https://www.google.com/maps/search/?api=1&query=" + p.lat.toFixed(6) + "%2C" + p.lon.toFixed(6);
       if (showMap) {
@@ -167,22 +180,24 @@
         (metres/1000).toFixed(1).replace(".",",") + " km";
       const where = metres <= 100 ? "Przy przejeździe" : distance + (p.metres < 0 ? " przed" : " za") + " przejazdem";
       const info = node("span","destination");
-      info.append(node("strong","",where),node("small","",p.train.number+" → "+p.train.to));
+      info.append(node("strong","",where),node("small","",p.train.route+" "+p.train.number+" → "+p.train.to));
       const measured = node("span","measured",clock(p.stamp));
-      measured.append(node("small","",age < 60 ? "przed chwilą" : Math.floor(age/60)+" min temu"));
+      measured.append(node("small","",age < 60 ? "przed chwilą" : !older ? "do 90 s" :
+        age < 120 ? "ponad 90 s" : Math.floor(age/60)+" min temu"));
       const pin = node("span","position-icon");
       pin.innerHTML = '<svg aria-hidden="true"><use href="#pin"/></svg>';
       row.append(pin,info,measured);
       list.append(row);
       if (activeRow === p.train.key) row.focus({preventScroll:true});
-      markers.push({...p,where,href,row});
+      markers.push({...p,where,href,row,older});
     }
-    $("crossing-diagram").hidden = Boolean(showMap);
-    $("positions-table").hidden = Boolean(showMap && !points.length);
-    railMap?.update(markers,showMap ? overview : null,readingPositions);
+    $("crossing-diagram").hidden = showMap;
+    if (!isDrozdzownia() && !showMap) $("pollanki-diagram").open = true;
+    $("positions-table").hidden = showMap && !points.length;
+    railMap?.update(markers,showMap ? overview : null,readingPositions,site);
     if ($("observations").hidden) return;
     if (!points.length) list.append(node("p","empty",readingPositions ? "Sprawdzam pozycje…" :
-      "Brak pozycji SKA1 z ostatnich 5 minut. Prognoza nadal korzysta z dostępnych godzin kursów."));
+      "Brak pozycji z ostatnich 5 minut. Prognoza nadal korzysta z dostępnych godzin kursów."));
   }
 
   function chart(result, traffic) {
@@ -255,16 +270,18 @@
     lastMinute = minute(time);
     lastFresh = fresh(live?.stamp, time);
     const report = lastFresh ? live : null;
-    if (predictedFrom !== report || predictedMinute !== lastMinute) {
+    if (predictedFrom !== report || predictedMinute !== lastMinute || time >= updatesUntil) {
       predictions = predict(trips, report, time);
       predictedFrom = report;
       predictedMinute = lastMinute;
+      updatesUntil = Planner.nextUpdateChange(report,time);
     }
     if (start+3600>=data.until-300) hours=1;
-    const points = isDrozdzownia() ? Planner.locate(predictions,vehicles,time) : [];
-    showPositions(points.filter(p => p.train.route === "SKA1"),time);
+    const points = Planner.locate(predictions,vehicles,time);
+    showPositions(points,time);
     const traffic = Planner.withApproaches(predictions,points,time);
     const result = trips.length ? plan(traffic, data, earliest, travel, hours) : null;
+    forecastEnd = result?.end ?? null;
     proximity = Boolean(result) && traffic.slice(predictions.length).some(t => t.end > earliest);
     $("proximity").hidden = !proximity;
     $("earliest").textContent = selected == null ? "Teraz" :
@@ -338,7 +355,7 @@
   }
 
   async function refreshPositions() {
-    if (!isDrozdzownia() || readingPositions || !navigator.onLine || !positionIds.size || now() >= data.until) return;
+    if (readingPositions || !navigator.onLine || !positionIds.size || now() >= data.until) return;
     positionsChecked = now();
     readingPositions = true;
     try {
@@ -347,7 +364,7 @@
     } catch { /* A missing position must not block trip updates. */ }
     finally {
       readingPositions = false;
-      if (isDrozdzownia()) render();
+      render();
     }
   }
 
@@ -457,9 +474,9 @@
     if (document.hidden && lastAttempt) return;
     const time = now();
     $("time").textContent = clock(time);
-    if (minute(time)!==lastMinute || fresh(live?.stamp,time)!==lastFresh || time>=positionsUntil) render();
-    if (time-lastAttempt >= 90 || time<lastAttempt) refresh();
-    else if (isDrozdzownia() && (time-positionsChecked >= 30 || time<positionsChecked)) refreshPositions();
+    if (minute(time)!==lastMinute || fresh(live?.stamp,time)!==lastFresh || time>=positionsUntil || time>=updatesUntil) render();
+    if (time-lastAttempt >= 60 || time<lastAttempt) refresh();
+    else if (time-positionsChecked >= 30 || time<positionsChecked) refreshPositions();
   }
   window.addEventListener("online",() => refresh());
   window.addEventListener("offline",() => { showFeedback(""); render(); });

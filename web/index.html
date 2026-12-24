@@ -109,18 +109,22 @@
 
       <section id="pollanki-card" class="card map-card" aria-labelledby="map-title">
         <div class="title-row">
-          <h2 id="map-title">Przejazdy</h2>
+          <h2 id="map-title">Półłanki</h2>
           <a class="action" href="https://www.google.com/maps/@50.0206227,20.0388154,659m/data=!3m1!1e3!5m1!1e1" target="_blank" rel="noopener">Otwórz mapę<svg><use href="#ext"/></svg></a>
         </div>
-        <div class="map" role="img" aria-label="Od strony Bieżanowa najpierw linia 91, następnie linia 100 i bocznica w kierunku Rybitw">
-          <span class="marker a">1</span><span class="marker b">2</span><span class="marker c">3</span>
-        </div>
-        <ul class="crossings">
-          <li><span class="marker">1</span><div><strong>Linia 91</strong><small>Ze szlabanami</small></div><span class="tag active">Prognoza</span></li>
-          <li><span class="marker">2</span><div><strong>Linia 100</strong><small>Ze szlabanami</small></div><span class="tag">Brak danych</span></li>
-          <li><span class="marker">3</span><div><strong>Bocznica</strong><small>Bez szlabanów</small></div><span class="tag">Brak danych</span></li>
-        </ul>
-        <div class="note"><svg><use href="#info"/></svg><p>Prognoza nie obejmuje pociągów towarowych i manewrów. Na miejscu kieruj się znakami, sygnalizacją i rogatkami.</p></div>
+        <p class="subtitle">Przejazd nr 1 · pociągi pasażerskie</p>
+        <details id="pollanki-diagram">
+          <summary>Schemat trzech przejazdów<svg><use href="#down"/></svg></summary>
+          <div class="map" role="img" aria-label="Od strony Bieżanowa najpierw linia 91, następnie linia 100 i bocznica w kierunku Rybitw">
+            <span class="marker a">1</span><span class="marker b">2</span><span class="marker c">3</span>
+          </div>
+          <ul class="crossings">
+            <li><span class="marker">1</span><div><strong>Linia 91</strong><small>Ze szlabanami</small></div><span class="tag active">Prognoza</span></li>
+            <li><span class="marker">2</span><div><strong>Linia 100</strong><small>Ze szlabanami</small></div><span class="tag">Brak danych</span></li>
+            <li><span class="marker">3</span><div><strong>Bocznica</strong><small>Bez szlabanów</small></div><span class="tag">Brak danych</span></li>
+          </ul>
+        </details>
+        <div class="note"><svg><use href="#info"/></svg><p>Pozycje są opóźnione. Stan szlabanów jest nieznany. Prognoza nie obejmuje pociągów towarowych i manewrów. Na miejscu kieruj się znakami, sygnalizacją i rogatkami.</p></div>
       </section>
       <section id="drozdzownia-card" class="card map-card" aria-labelledby="second-title" hidden>
         <div class="title-row">
@@ -135,11 +139,11 @@
           <div id="rail-slot">
             <div id="rail-panel" hidden>
               <div class="title-row">
-                <h3>Mapa SKA1</h3>
+                <h3 id="rail-title">Mapa pociągów</h3>
                 <button type="button" class="action" id="expand-map"><svg aria-hidden="true"><use href="#expand"/></svg>Powiększ</button>
                 <button type="button" class="action" id="close-map" hidden><svg aria-hidden="true"><use href="#close"/></svg>Zamknij</button>
               </div>
-              <div id="rail-map" role="region" aria-label="Ostatnie pozycje pociągów SKA1 i przejazd na Lipowskiego"></div>
+              <div id="rail-map" role="region" aria-label="Ostatnie pozycje pociągów"></div>
               <div class="map-views" role="group" aria-label="Widok mapy">
                 <button id="all-points" aria-pressed="true"><svg aria-hidden="true"><use href="#train"/></svg><span>Wszystkie</span></button>
                 <button id="at-crossing" aria-pressed="false"><svg aria-hidden="true"><use href="#barrier"/></svg>Przejazd</button>
@@ -148,7 +152,7 @@
             </div>
           </div>
           <div id="positions-table">
-            <h3>Ostatnie pozycje SKA1</h3>
+            <h3 id="positions-title">Ostatnie pozycje</h3>
             <p class="subtitle">Odległość od przejazdu w chwili pomiaru</p>
             <div id="locations-list"></div>
           </div>
@@ -174,7 +178,7 @@
     <button data-open="about">O prognozie i źródłach</button>
   </footer>
 
-  <dialog id="rail-dialog" aria-label="Powiększona mapa SKA1"></dialog>
+  <dialog id="rail-dialog" aria-label="Powiększona mapa pociągów"></dialog>
   <dialog id="plan-dialog" aria-labelledby="plan-title">
     <form id="plan-form">
       <div class="title-row"><h2 id="plan-title">Kiedy chcesz wyjechać?</h2><button class="round" type="button" data-close aria-label="Zamknij"><svg><use href="#close"/></svg></button></div>
@@ -206,14 +210,16 @@
     <p>Wykres zaczyna się teraz lub o wybranej godzinie. Ciemna kreska pokazuje, kiedy dotrzesz do torów, jeśli wyjedziesz o sugerowanej porze.</p>
     <p>Zakładamy możliwy postój od 3 minut przed do 2 minut po pociągu. Przy odcinkach dłuższych niż 5 minut dodajemy po minucie z każdej strony. To umowne zapasy czasu.</p>
     <p>W wybranym okresie szukamy pierwszej przerwy trwającej co najmniej 3 minuty. W miarę możliwości zostawiamy dodatkowe 2 minuty na rozładowanie kolejki i co najmniej 3 minuty do końca przerwy. Odejmujemy czas dojazdu, żeby podać godzinę wyjazdu.</p>
-    <h3>Drożdżownia i pozycje SKA1</h3>
-    <p>Prognoza dotyczy ul. Wojciecha Lipowskiego obok przystanku Kraków Bieżanów Drożdżownia. Dla każdego pociągu uwzględniamy kierunek jazdy oraz czas przyjazdu lub odjazdu z przystanku.</p>
-    <p>Co 30 sekund sprawdzamy ostatnie pozycje SKA1 w ODT. Pokazujemy pomiary z ostatnich 5 minut i przybliżony dystans wzdłuż torów. Dotknij pociągu na mapie lub na liście, by zobaczyć jego ostatnią pozycję. Strzałka pokazuje kierunek kursu wzdłuż trasy. Ikona szlabanu oznacza miejsce przejazdu. Nie znamy jego stanu.</p>
+    <h3>Jak aktualne są dane?</h3>
+    <p>„Aktualizacje 2/5” oznacza, że dla dwóch z pięciu pociągów w okresie prognozy mamy aktualizacje godzin na stacjach. Dla pozostałych korzystamy z rozkładu. Korekta może wynosić zero. Dane starsze niż 90 sekund oznaczamy na pomarańczowo. Po 5 minutach wracamy do rozkładu.</p>
+    <h3>Pozycje pociągów</h3>
+    <p>Na Półłankach mapa dotyczy przejazdu nr 1 na linii 91. Przy Drożdżowni pokazuje trasę SKA1 przez ul. Lipowskiego. Co 30 sekund sprawdzamy ostatnie pozycje w ODT. Dotknij pociągu na mapie lub na liście, aby zobaczyć odległość wzdłuż torów w chwili pomiaru. Strzałka pokazuje kierunek kursu. Ikona szlabanu oznacza miejsce przejazdu.</p>
+    <p>Czas pomiaru pozycji może być wcześniejszy niż czas aktualizacji godzin na stacjach. Pomarańczowe ikony oznaczają pomiar starszy niż 90 sekund. Po 5 minutach usuwamy go z mapy.</p>
     <p>Przez 3 minuty od odczytu w pobliżu przejazdu (od 1,25 km przed do 100 m za nim) uwzględniamy dodatkową możliwość postoju. Brak pozycji nie oznacza braku pociągu.</p>
     <h3>Ograniczenia</h3>
     <p>Aplikacja nie zna położenia szlabanów ani długości korka. Linia 100 obsługuje m.in. ruch towarowy, a na bocznicy odbywają się manewry. Te przejazdy mogą być zajęte o dowolnej porze. Brak prognozy lub pociągu na liście nie oznacza wolnej drogi.</p>
     <h3>Źródła i aktualność</h3>
-    <p>Gdy aplikacja jest na ekranie, sprawdza opóźnienia co 90 sekund. Dotknij okrągłej strzałki, żeby sprawdzić je od razu. Godzina sprawdzenia może być późniejsza niż godzina publikacji danych.</p>
+    <p>Gdy aplikacja jest na ekranie, sprawdza opóźnienia co 60 sekund. Dotknij okrągłej strzałki, żeby sprawdzić je od razu. Godzina sprawdzenia może być późniejsza niż godzina publikacji danych.</p>
     <p id="validity"></p>
     <p>Rozkład i realizacja kursów pochodzą z <a href="https://www.plk-sa.pl/klienci-i-kontrahenci/api-otwarte-dane">PKP Polskie Linie Kolejowe S.A.</a> Zbiorczy GTFS zawiera też dane Kolei Mazowieckich – KM sp. z o.o. Opracowanie GTFS <a href="https://mkuran.pl/gtfs/">Mikołaj Kuranowski</a>. Aktualizacje kursów <a href="https://odt.org.pl/pl/data/feeds/37">Otwarte Dane Transportowe</a>. Godziny na przejeździe to obliczenia tej aplikacji.</p>
     <p>Schemat na podstawie danych <a href="https://www.openstreetmap.org/copyright">© autorzy OpenStreetMap, ODbL</a>. Ilustracja Krakowa jest poglądowa.</p>

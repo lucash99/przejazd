@@ -2,7 +2,7 @@ import io
 import unittest
 from zipfile import ZipFile
 
-from scripts.timetable import route_positions, seconds, track_offsets
+from scripts.timetable import map_tracks, route_positions, seconds, track_offsets
 
 
 class TimetableTest(unittest.TestCase):
@@ -38,3 +38,24 @@ class TimetableTest(unittest.TestCase):
             tracks = track_offsets(feed, positions, set(positions))
             self.assertEqual([p[2] for p in tracks["north"]], [-22, 33])
             self.assertEqual([p[2] for p in tracks["south"]], [-33, 22])
+
+    def test_pollanki_local_sections_share_only_identical_tracks(self):
+        with ZipFile(io.BytesIO(), "w") as feed:
+            feed.writestr("shapes.txt",
+                "shape_id,shape_pt_lat,shape_pt_lon,shape_dist_traveled\n"
+                "east,50.02,18,0\n"
+                "east,50.020458,20.036182,100\n"
+                "east,50.01997,20.039583,100.249\n"
+                "east,50.02,22,201\n"
+                "same,50.020458,20.036182,0\n"
+                "same,50.01997,20.039583,0.249\n"
+                "west,50.01997,20.039583,0\n"
+                "west,50.020458,20.036182,0.249\n")
+            entries = [[None]*9+[s] for s in ("east", "same", "west")]
+            tracks = map_tracks(feed, route_positions(feed), entries)
+            east, same, west = [e[9] for e in entries]
+            self.assertEqual(east, same)
+            self.assertNotEqual(east, west)
+            self.assertEqual(len(tracks), 2)
+            self.assertEqual(len(tracks[east]), 2)
+            self.assertEqual(tracks[east][0][2], -tracks[west][-1][2])

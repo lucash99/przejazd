@@ -1,6 +1,6 @@
 // Isolate the cache from other Pages projects on the same origin.
 const prefix = "pollanki:" + self.registration.scope + ":";
-const current = prefix + "v3";
+const current = prefix + "v4";
 const assets = [
   "./", "index.html", "style.css", "icon.svg", "icon-180.png", "icon-192.png",
   "icon-512.png", "manifest.webmanifest", "krakow.webp", "map.svg", "lipowskiego.svg",

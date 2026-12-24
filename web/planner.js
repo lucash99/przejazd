@@ -10,7 +10,9 @@ globalThis.Planner = (() => {
   const clock = sec => hourFormat.format(sec * 1000);
   const hm = sec => clock(sec).slice(0, 5);
   const minute = sec => Math.floor(sec / 60) * 60;
-  const fresh = (stamp, now) => stamp >= now - 300 && stamp <= now + 60;
+  const recentAge = 90, maxAge = 300;
+  const fresh = (stamp, now) => stamp >= now - maxAge && stamp <= now + 60;
+  const recent = (stamp, now) => stamp >= now - recentAge && stamp <= now + 60;
 
   // Keep the selected wall time in Kraków even when the phone is set to another zone.
   function fromLocal(day, time, now) {
@@ -99,9 +101,39 @@ globalThis.Planner = (() => {
       const extra = t.right - t.left > 300 ? 60 : 0;
       const centre = Math.round(pass/60)*60;
       result.push({ ...t, pass, centre, adjustment, matched,
+        updated: matched ? Math.min(live.stamp,report.stamp) : null,
         start: centre - 180 - extra, end: centre + 120 + extra });
     }
     return result.sort((a, b) => a.pass - b.pass);
+  }
+
+  // Count actual services in the planning window, never extra proximity intervals.
+  function coverage(predictions, from, until, time) {
+    let total = 0, matched = 0, current = 0;
+    if (until <= from) return {total,matched,current};
+    for (const t of predictions) {
+      if (t.end <= from || t.start >= until) continue;
+      total++;
+      if (t.matched && fresh(t.updated,time)) {
+        matched++;
+        if (recent(t.updated,time)) current++;
+      }
+    }
+    return {total, matched, current};
+  }
+
+  // Reclassify or expire individual reports even between refreshes, including
+  // canceled services that are absent from the current predictions.
+  function nextUpdateChange(feed, time) {
+    let next = Infinity;
+    if (!feed) return next;
+    function consider(stamp) {
+      if (recent(stamp,time)) next = Math.min(next,stamp+recentAge+1);
+      else if (fresh(stamp,time)) next = Math.min(next,stamp+maxAge+1);
+    }
+    consider(feed.stamp);
+    for (const report of feed.updates.values()) consider(report.stamp);
+    return next;
   }
 
   // Intervals are half-open. Clip and merge before evaluating gaps between trains.
@@ -145,6 +177,6 @@ globalThis.Planner = (() => {
     });
   }
 
-  return { date, clock, hm, minute, fresh, fromLocal, unpack, predict, segments, options, plan,
-    trackOffset, locate, withApproaches };
+  return { date, clock, hm, minute, fresh, recent, fromLocal, unpack, predict, coverage, segments, options, plan,
+    trackOffset, locate, withApproaches, nextUpdateChange, recentAge, maxAge };
 })();

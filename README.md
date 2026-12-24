@@ -30,7 +30,7 @@ Ważny jest ukryty katalog [`.github/workflows`](.github/workflows/pages.yml). Z
 2. Przy pierwszym uruchomieniu z ikony miej dostęp do internetu. Wybierz **Półłanki** lub **Drożdżownię**. Ustaw **Dojazd do torów** do przejazdu nr 1 w wybranym miejscu. Dotknij liczby, aby wpisać czas, albo użyj przycisków − i +. Domyślne 5 minut to wartość do zmiany. Telefon zapamiętuje ostatni wybór i osobny czas dojazdu dla każdego miejsca.
 3. **Najwcześniej** pozwala wybrać dzień i godzinę. **Wróć do teraz** włącza bieżącą prognozę. Zawsze obowiązuje czas w Krakowie.
 4. Na górze jest sugerowany wyjazd. Oś czasu zaczyna się teraz lub o wybranej godzinie. Ciemna kreska wskazuje szacowaną godzinę dotarcia do torów. Rozwiń **Godziny wyjazdu**, żeby porównać przerwy w wybranym okresie. Przycisk **Rozkład** pokazuje cały dzień.
-5. Status **Z opóźnieniami** oznacza, że w widocznym okresie udało się powiązać co najmniej jeden kurs z bieżącymi danymi. Poszczególne pociągi mogą nadal opierać się na samym rozkładzie. Po pierwszym udanym zapisaniu aplikacji w pamięci przeglądarki można korzystać offline z ważnej kopii rozkładu.
+5. Status **Aktualizacje 2/5** oznacza, że w okresie od wybranej godziny do końca prognozy dwa z pięciu pociągów mają aktualizacje godzin na sąsiednich stacjach. Pozostałe trzy są liczone z rozkładu. Aktualizacja może potwierdzać punktualność. Kolor pomarańczowy sygnalizuje dane starsze niż 90 sekund. Po 5 minutach korekta wygasa. Po pierwszym udanym zapisaniu aplikacji w pamięci przeglądarki można korzystać offline z ważnej kopii rozkładu.
 
 ## Trzy przejazdy od strony Bieżanowa
 
@@ -46,11 +46,13 @@ Ważny jest ukryty katalog [`.github/workflows`](.github/workflows/pages.yml). Z
 
 [Przejazd 109 001 488 na ul. Wojciecha Lipowskiego](https://www.openstreetmap.org/node/611016177) leży przy północnym końcu peronu [Kraków Bieżanów Drożdżownia](https://kolejemalopolskie.com.pl/pl/rozklad-jazdy-kml/krakow-biezanow-drozdzownia). W kierunku Wieliczki pociąg przecina ulicę przed zatrzymaniem, w stronę Krakowa po odjeździe. Generator liczy czas na odcinku między Bieżanowem a Drożdżownią z uwzględnieniem tego kierunku.
 
-Gdy widać Drożdżownię, aplikacja sprawdza [pozycje pojazdów w ODT](https://odt.org.pl/pl/data/feeds/37) co 30 sekund. W trybie „Teraz” pokazuje położenie z chwili pomiaru, jego czas i przybliżony dystans wzdłuż torów. Dane bywają opóźnione o kilka minut, część kursów nie ma odczytu. Źródło przekazuje współrzędne pojazdu bez informacji o metodzie pomiaru.
+## Mapy pociągów na obu przejazdach
 
-### Mapa SKA1
+Gdy strona jest widoczna, aplikacja sprawdza [pozycje pojazdów w ODT](https://odt.org.pl/pl/data/feeds/37) co 30 sekund. W trybie „Teraz” pokazuje położenie z chwili pomiaru, jego czas i przybliżony dystans wzdłuż torów. Dane bywają opóźnione o kilka minut, część kursów nie ma odczytu. Źródło przekazuje współrzędne pojazdu bez informacji o metodzie pomiaru.
 
-Niebieskie ikony na mapie wskazują ostatnie pomiary, a zielony szlaban oznacza przejazd na ul. Lipowskiego. Trójkąt przy ikonie pokazuje kierunek kursu wzdłuż trasy GTFS. Gdy znaczniki się nakładają, cienka kreska łączy przesuniętą ikonę z kropką w miejscu pomiaru.
+Na Półłankach mapa dotyczy przejazdu nr 1 na linii 91. Generator zachowuje do 75 km trasy po obu stronach ulicy. Pod mapą można rozwinąć **Schemat trzech przejazdów**. Przy Drożdżowni mapa obejmuje trasę SKA1 i przejazd na ul. Lipowskiego.
+
+Niebieskie ikony wskazują pomiary z ostatnich 90 sekund, pomarańczowe starsze, a zielony szlaban oznacza lokalizację przejazdu. Trójkąt przy ikonie pokazuje kierunek kursu wzdłuż trasy GTFS. Gdy znaczniki się nakładają, cienka kreska łączy przesuniętą ikonę z kropką w miejscu pomiaru.
 
 - Dotknij ikony pociągu lub jego wiersza na liście, by przybliżyć ostatni pomiar. Pod mapą zobaczysz numer, kierunek, odległość i czas pomiaru oraz link do Google Maps. Widok podąża za kolejnymi pomiarami do ręcznego przesunięcia lub zmiany skali.
 - **Wszystkie** pokazuje wszystkie widoczne odczyty wraz z przejazdem. **Przejazd** przybliża okolicę szlabanów. **Powiększ** otwiera większą mapę.
@@ -71,7 +73,7 @@ Aplikacja sprawdza identyfikator kursu, datę, czas z pojazdu i odległość od 
 
 W publicznym repozytorium po 60 dniach bez aktywności [GitHub może wyłączyć harmonogram](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Wtedy wybierz **Actions → Półłanki – GitHub Pages → Enable workflow**, a potem **Run workflow**. Datę danych sprawdzisz pod przyciskiem ⓘ w aplikacji.
 
-Gdy strona jest widoczna, pobiera aktualizacje ruchu co 90 sekund. Odrzuca dane starsze niż 5 minut. Odświeżanie ręczne uruchamia przycisk ze strzałką. Aplikacja nie pobiera lokalizacji telefonu, nie wymaga konta i nie przesyła ustawionego czasu dojazdu. Żądania o pliki trafiają do hostingu i serwisu ODT. Mapa w widoku Drożdżowni pobiera podkład bezpośrednio z OpenStreetMap. Aplikacja nie pobiera kafelków do pracy offline.
+Gdy strona jest widoczna, pobiera aktualizacje godzin kursów co 60 sekund. Wiek aktualizacji liczy od czasu komunikatu o kursie lub pliku ODT, zależnie od tego, który jest starszy. Na mapie liczy się czas pomiaru z pojazdu. Dane starsze niż 5 minut wygasają. Odświeżanie ręczne uruchamia przycisk ze strzałką. Aplikacja nie pobiera lokalizacji telefonu, nie wymaga konta i nie przesyła ustawionego czasu dojazdu. Żądania o pliki trafiają do hostingu i serwisu ODT. Mapy pobierają podkład bezpośrednio z OpenStreetMap. Aplikacja nie pobiera kafelków do pracy offline.
 
 ## Źródła
 

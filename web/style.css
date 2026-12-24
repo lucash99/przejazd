@@ -90,6 +90,7 @@ header {min-height:94px;gap:22px}
 .source .control-copy {flex:1}
 .source>svg {color:var(--muted)}
 .source.live>svg,.source.live strong {color:#067358}
+.source.older>svg,.source.older strong,.prediction small.older,.observation.older .measured small {color:#994709}
 .source.busy #refresh svg {animation:spin 1s linear infinite}
 @keyframes spin {to{transform:rotate(360deg)}}
 #warning,#plan-error {color:#853912;padding:12px 16px;margin-top:14px;font-size:14px;border:1px solid #f4d5ba;background:#fff4e8;border-radius:14px}
@@ -137,6 +138,7 @@ details[open] summary svg {transform:rotate(180deg)}
 .option span:last-child {text-align:right}
 .option:not(:first-child) span:first-child {font-weight:760}
 .map-card {grid-area:map}
+#pollanki-diagram {margin:12px 0 16px}
 .map {margin:18px 0 12px;position:relative;aspect-ratio:372/176;background:#eeeee5 url("map.svg") center/cover no-repeat;border-radius:13px;overflow:hidden}
 .marker {display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:760;font-size:14px;color:#fff;background:#405955;flex:none}
 .map .marker {position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border:2.5px solid white;box-shadow:0 2px 5px #24362847}
@@ -157,7 +159,8 @@ details[open] summary svg {transform:rotate(180deg)}
 .observation+.observation {border-top:1px solid var(--line)}
 .observation .destination {min-width:0}
 .observation strong {font-size:15px}
-.position-icon {color:var(--green);display:grid;place-items:center;background:#e8f4ee;border-radius:50%;width:32px;height:32px}
+.position-icon {color:#185a99;display:grid;place-items:center;background:#e8f3fc;border-radius:50%;width:32px;height:32px;flex:none}
+.observation.older .position-icon {color:#994709;background:#fff0df}
 .position-icon svg {width:17px;height:17px}
 .measured {text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
 .measured small {display:block;font-size:12px;font-weight:500;color:var(--muted)}
@@ -176,6 +179,7 @@ details[open] summary svg {transform:rotate(180deg)}
 #rail-map .leaflet-control-attribution {background:#fffD;border-top-left-radius:5px;font-size:11px}
 #rail-map .leaflet-control-attribution a {color:#155a53}
 #rail-map .rail-icon {display:grid;place-items:center;--rail-color:#185a99}
+#rail-map .rail-icon.older {--rail-color:#b7500a}
 #rail-map .rail-icon.barrier {--rail-color:#00654e}
 .rail-symbol {display:grid;place-items:center;position:absolute;inset:4px;background:var(--rail-color);color:white;border:2px solid white;box-shadow:0 2px 6px #143c5473;border-radius:50%}
 .rail-symbol svg {width:18px;height:18px;stroke-width:2}

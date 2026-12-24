@@ -57,19 +57,36 @@ def midnight(date):
 
 
 def track_offsets(feed, positions, shapes):
-    """Signed metres along each train's route, with zero at the Lipowskiego crossing."""
+    """Signed metres along the route, relative to the crossing for this shape."""
     tracks = defaultdict(list)
     for row in rows(feed, "shapes"):
         shape = row["shape_id"]
         if shape not in shapes:
             continue
         km = float(row["shape_dist_traveled"]) - positions[shape][2]
+        # Long-distance trains can start hundreds of kilometres away. Keep the
+        # local part of line 91, including the approaches from Tarnów and Kraków.
+        if positions[shape][1] == "91" and abs(km) > 75:
+            continue
         tracks[shape].append([float(row["shape_pt_lat"]), float(row["shape_pt_lon"]), round(1000*km)])
     for shape in shapes:
         points = tracks[shape]
         if not points or not points[0][2] < 0 < points[-1][2]:
             raise ValueError(f"Brak geometrii trasy {shape}")
     return tracks
+
+
+def map_tracks(feed, positions, entries):
+    """Share identical local sections of longer routes, preserving direction."""
+    tracks = track_offsets(feed, positions, {entry[9] for entry in entries})
+    canonical = {}
+    aliases = {}
+    for shape, points in tracks.items():
+        key = (positions[shape][1], tuple(map(tuple, points)))
+        aliases[shape] = canonical.setdefault(key, shape)
+    for entry in entries:
+        entry[9] = aliases[entry[9]]
+    return {shape: tracks[shape] for shape in canonical.values()}
 
 
 def seconds(value):
@@ -128,10 +145,9 @@ def build(feed):
                 number = trip["plk_train_number"] or trip["trip_short_name"].split(" ")[0]
                 entry = [trip_id, route, number, trip["trip_headsign"], line,
                          int(a["stop_sequence"]), int(b["stop_sequence"]), ratio, runs]
-                if line == "109":
-                    drozdzownia.append(entry + [trip["shape_id"]])
-                else:
-                    entries.append(entry)
+                if line in ("91", "109"):
+                    entry.append(trip["shape_id"])
+                (drozdzownia if line == "109" else entries).append(entry)
             break
         else:
             raise ValueError(f"Brak odcinka dla {trip_id}")
@@ -151,7 +167,7 @@ def build(feed):
     print("Warianty tras wg przejazdu:", Counter(p[1] for p in positions.values()))
     print(f"Drożdżownia: {sum(ska_counts.values())} kursów, "
           f"{min(ska_counts.values())}–{max(ska_counts.values())} dziennie")
-    tracks = track_offsets(feed, positions, {entry[-1] for entry in drozdzownia})
+    tracks = map_tracks(feed, positions, drozdzownia + [e for e in entries if e[4] == "91"])
     return dict(version=info["feed_version"], obtained=now.isoformat(timespec="seconds"),
                 fromTime=int(start.timestamp()), until=int(end.timestamp()), trips=entries,
                 drozdzownia=drozdzownia, tracks=tracks)

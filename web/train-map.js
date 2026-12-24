@@ -1,6 +1,9 @@
 globalThis.TrainMap = (() => {
   "use strict";
-  const crossing = [50.0110811,20.0352466];
+  const sites = {
+    pollanki: {crossing:[50.020314,20.037328], label:"Przejazd nr 1 na Półłankach", line:"Linia 91"},
+    drozdzownia: {crossing:[50.0110811,20.0352466], label:"Przejazd na ul. Lipowskiego", line:"SKA1"}
+  };
 
   // Track distances increase in the direction of this service, including on the
   // return journey. This is a route bearing, not a velocity from the receiver.
@@ -34,6 +37,7 @@ globalThis.TrainMap = (() => {
     const panel = $("rail-panel"), box = $("rail-map"), dialog = $("rail-dialog");
     const detail = $("map-detail");
     const markers = new Map();
+    let site, crossing, gate;
     let map, path, activeTrack, overview, points = [], view = "all", selected = null, lastFrame;
     let missingTiles = false, loading = false, framing = false;
     const icon = type => L.divIcon({
@@ -78,9 +82,9 @@ globalThis.TrainMap = (() => {
 
     function initialize() {
       map = L.map(box,{
-        zoomControl:false, attributionControl:false, minZoom:9, maxZoom:18, zoomSnap:0.25,
+        zoomControl:false, attributionControl:false, minZoom:6, maxZoom:18, zoomSnap:0.25,
         scrollWheelZoom:false, preferCanvas:true, zoomAnimation:false, fadeAnimation:false,
-        maxBounds:[[49.88,19.65],[50.20,20.23]], maxBoundsViscosity:1
+        maxBounds:[[49.25,18.8],[50.8,21.3]], maxBoundsViscosity:1
       });
       L.control.zoom({zoomInTitle:"Przybliż",zoomOutTitle:"Oddal"}).addTo(map);
       L.control.attribution({prefix:false}).addTo(map)
@@ -101,9 +105,7 @@ globalThis.TrainMap = (() => {
       const halo = L.polyline([],{color:"white",weight:7,opacity:0.95,interactive:false}).addTo(map);
       const route = L.polyline([],{color:"#246a94",weight:4,opacity:0.9,interactive:false}).addTo(map);
       path = latlngs => { halo.setLatLngs(latlngs); route.setLatLngs(latlngs); };
-      const gate = accessibleMarker(crossing,"barrier",() => change("crossing")).setZIndexOffset(1000);
-      gate.getElement().title = "Przejazd na ul. Lipowskiego";
-      gate.getElement().setAttribute("aria-label","Przejazd na ul. Lipowskiego");
+      gate = accessibleMarker(crossing,"barrier",() => change("crossing")).setZIndexOffset(1000);
       map.on("moveend zoomend",layout);
       map.on("dragstart zoomstart",() => {
         if (framing) return;
@@ -152,18 +154,20 @@ globalThis.TrainMap = (() => {
       detail.replaceChildren();
       if (p) {
         const name = document.createElement("strong");
-        name.textContent = p.train.number+" → "+p.train.to;
+        name.textContent = p.train.route+" "+p.train.number+" → "+p.train.to;
         const link = document.createElement("a");
         link.href = p.href;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = "Google Maps ↗";
-        detail.append(name,p.where+" · "+Planner.clock(p.stamp)+" ",link);
+        detail.append(name,p.where+" · "+Planner.clock(p.stamp)+(p.older ? " · starszy pomiar" : "")+" ",link);
       } else if (!points.length) {
         detail.textContent = loading ? "Sprawdzam pozycje…" : "Brak pomiarów z ostatnich 5 minut. Widać tylko trasę i przejazd.";
       } else {
-        detail.textContent = view === "crossing" ? "Przejazd na ul. Lipowskiego · stan szlabanów nieznany" :
-          "Ostatni pomiar o "+Planner.clock(Math.max(...points.map(p=>p.stamp)))+". Dotknij pociągu, aby sprawdzić szczegóły.";
+        detail.textContent = view === "crossing" ? site.label+" · stan szlabanów nieznany" :
+          "Ostatni pomiar o "+Planner.clock(Math.max(...points.map(p=>p.stamp)))+". "+
+          (points.some(p=>p.older) ? "Pomarańczowe ikony oznaczają pomiary starsze niż 90 s." :
+            "Dotknij pociągu, aby sprawdzić szczegóły.");
       }
     }
 
@@ -174,7 +178,7 @@ globalThis.TrainMap = (() => {
       frame(true);
     }
 
-    function update(next, track, pending) {
+    function update(next, track, pending, locationId) {
       points = next;
       overview = track;
       loading = pending;
@@ -187,7 +191,19 @@ globalThis.TrainMap = (() => {
         selected = lastFrame = null;
         return;
       }
-      if (!map) initialize();
+      if (site !== sites[locationId]) {
+        site = sites[locationId];
+        crossing = site.crossing;
+        selected = lastFrame = null;
+        view = "all";
+        $("rail-title").textContent = "Mapa · "+site.line;
+        box.setAttribute("aria-label",site.label+" i ostatnie pozycje pociągów");
+        dialog.setAttribute("aria-label","Powiększona mapa · "+site.line);
+        if (!map) initialize();
+        else gate.setLatLng(crossing);
+        gate.getElement().title = site.label;
+        gate.getElement().setAttribute("aria-label",site.label);
+      }
       map.invalidateSize({pan:false,animate:false});
       if (selected && !current()) {
         selected = null;
@@ -212,7 +228,9 @@ globalThis.TrainMap = (() => {
           markers.set(key,marker);
         } else marker.setLatLng(coordinates(p));
         const el = marker.getElement();
-        el.title = "SKA1 "+p.train.number+" → "+p.train.to+" · "+p.where+" · "+Planner.clock(p.stamp);
+        el.classList.toggle("older",p.older);
+        el.title = p.train.route+" "+p.train.number+" → "+p.train.to+" · "+p.where+" · "+Planner.clock(p.stamp)+
+          (p.older ? " · starszy pomiar" : "");
         el.setAttribute("aria-label",el.title);
         el.style.setProperty("--bearing",bearing(p.train.track,p.metres)+"deg");
       }
